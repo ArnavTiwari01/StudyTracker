@@ -303,23 +303,26 @@ li.celebrate .ch::after{animation:badgePop .6s .12s var(--ease) both}
 </style></head>
 <body><div id="bg"></div><div id="scrim"></div><div class="wrap" id="app"></div><div id="dock"></div><div class="sig" id="sig" aria-label="Arnav Tiwari"></div>
 <script>
-const NP=[['notes','Notes'],['pyqs','PYQs']],M3=[['oneshot','One Shot'],['pyqs','PYQs']];
+const NP=[['notes','Notes'],['pyqs','Questions'],['rev','Revision']],M3=[['oneshot','One Shot'],['pyqs','Questions'],['rev','Revision']];
 const SUBJ=[
 {id:'phy',no:'.01',name:'Physics',tasks:NP,ch:['Electric Charges and Fields','Electrostatic Potential and Capacitance','Current Electricity','Moving Charges and Magnetism','Magnetism and Matter','Electromagnetic Induction','Alternating Current','Electromagnetic Waves','Ray Optics and Optical Instruments','Wave Optics','Dual Nature of Radiation and Matter','Atoms','Nuclei','Semiconductor Electronics']},
 {id:'chem',no:'.02',name:'Chemistry',tasks:NP,ch:['Solutions','Electrochemistry','Chemical Kinetics','The d- and f-Block Elements','Coordination Compounds','Haloalkanes and Haloarenes','Alcohols, Phenols and Ethers','Aldehydes, Ketones and Carboxylic Acids','Amines','Biomolecules']},
 {id:'math',no:'.03',name:'Mathematics',tasks:M3,ch:['Relations and Functions','Inverse Trigonometric Functions','Matrices','Determinants','Continuity and Differentiability','Application of Derivatives','Integrals','Application of Integrals','Differential Equations','Vector Algebra','Three Dimensional Geometry','Linear Programming','Probability']}];
 const K=(s,i,t)=>s+'_'+i+'_'+t;
 // Board-exam marks per chapter (index = chapter order below). Progress % is weighted by these.
-// Physics 70 = published chapter-wise split; Chemistry 70 & Maths 80 = CBSE unit marks (chapters inside a multi-chapter unit split by estimate).
-const MK={phy:[5,5,6,6,5,4,2,4,10,4,4,4,4,7],chem:[7,9,7,7,7,6,6,8,6,7],math:[4,4,5,5,8,7,10,4,6,7,7,5,8]};
-const PARTIAL=true; // true: every ticked task earns its share of the chapter's marks; false: only fully completed chapters count
+// CBSE publishes marks per UNIT (Physics 70, Chemistry 70, Maths 80). Chapter numbers inside a unit follow published blueprints where they exist, otherwise an estimate — edit any number and everything recalculates.
+const MK={phy:[5,5,6,6,5,4,2,4,10,4,4,4,4,7],chem:[7,9,7,7,7,6,6,8,6,7],math:[4,4,5,5,8,8,8,5,6,6,8,5,8]};
+const PARTIAL=true; // true: every ticked Notes/One Shot/Questions task earns its share of the chapter's marks; false: only fully completed chapters count
 const fmtM=x=>Math.round(x*10)/10;
-function stats(s,p){let done=0,cd=0,mk=0,mg=0;const per={},perM={};s.tasks.forEach(t=>{per[t[0]]=0;perM[t[0]]=0});
+// "rev" (Revision) is tracked on its own: it carries no marks and never changes the bars, rings, chapter count or "Done" state.
+const isSc=t=>t[0]!=='rev';
+function stats(s,p){let done=0,cd=0,mk=0,mg=0,rev=0;const per={},perM={},sc=s.tasks.filter(isSc);s.tasks.forEach(t=>{per[t[0]]=0;perM[t[0]]=0});
  s.ch.forEach((_,i)=>{const w=MK[s.id][i];mk+=w;let all=true,n=0;
-  s.tasks.forEach(t=>{if(p[K(s.id,i,t[0])]){done++;per[t[0]]++;n++;perM[t[0]]+=w}else all=false});
-  if(all)cd++;mg+=PARTIAL?w*n/s.tasks.length:(all?w:0)});
- const total=s.ch.length*s.tasks.length,perP={};s.tasks.forEach(t=>perP[t[0]]=Math.round(perM[t[0]]/mk*100));
- return{done,total,cd,n:s.ch.length,per,perP,mk,mg,pct:Math.round(mg/mk*100)}}
+  s.tasks.forEach(t=>{const on=p[K(s.id,i,t[0])];if(on)per[t[0]]++;
+   if(isSc(t)){if(on){done++;n++;perM[t[0]]+=w}else all=false}else if(on)rev++});
+  if(all)cd++;mg+=PARTIAL?w*n/sc.length:(all?w:0)});
+ const total=s.ch.length*sc.length,perP={};s.tasks.forEach(t=>perP[t[0]]=isSc(t)?Math.round(perM[t[0]]/mk*100):Math.round(per[t[0]]/s.ch.length*100));
+ return{done,total,cd,n:s.ch.length,per,perP,mk,mg,rev,pct:Math.round(mg/mk*100)}}
 function overall(p){const a=SUBJ.map(s=>stats(s,p));const done=a.reduce((x,y)=>x+y.done,0),total=a.reduce((x,y)=>x+y.total,0);
  const cd=a.reduce((x,y)=>x+y.cd,0),mk=a.reduce((x,y)=>x+y.mk,0),mg=a.reduce((x,y)=>x+y.mg,0);return{done,total,pct:Math.round(mg/mk*100),cd,mk,mg}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -385,8 +388,8 @@ function burst(li,btn){if(matchMedia('(prefers-reduced-motion:reduce)').matches)
   p.className='cf c'+(n%3);p.style.cssText=`left:${x}px;top:${y}px;--dx:${(Math.cos(a)*d).toFixed(1)}px;--dy:${(Math.sin(a)*d-18).toFixed(1)}px;--r:${Math.round(Math.random()*540-270)}deg;animation-delay:${Math.round(Math.random()*70)}ms`;w.appendChild(p)}
  li.appendChild(w);setTimeout(()=>w.remove(),1300)}
 function chLi(s,i,pr,home){
- const cid=s.id+'_'+i,ks=s.tasks.map(k=>K(s.id,i,k[0])),full=ks.every(k=>pr[k]),some=ks.some(k=>pr[k]),mk=MK[s.id][i],tr=mk>=8?'h':mk>=6?'m':'l',pin=X.focus.includes(cid);
- return `<li class="card a-${s.id} ${full?'full':some?'part':''} ${justFull===cid?'celebrate':''}"><div class="ch"><span class="cno">${String(i+1).padStart(2,'0')}</span><span class="cn">${s.ch[i]}</span>${home?`<span class="stag">${s.name}</span>`:''}<span class="wt ${tr}" title="${tr==='h'?'High':tr==='m'?'Medium':'Lower'} weightage — ${mk} board marks">${mk} marks</span><button class="star ${pin?'on':''} ${justS===cid?'just':''}" data-star="${cid}" aria-pressed="${pin}" aria-label="${pin?'Unpin from':'Pin to'} Today’s Focus">${STAR}</button></div><div class="tasks">${s.tasks.map((k,ti)=>{const key=ks[ti],on=!!pr[key];return `<button class="chk ${on?'on':''} ${on&&justK===key?'just':''} ${!on&&justOffK===key?'offp':''}" data-k="${key}" aria-pressed="${on}"><i><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i>${k[1]}</button>`}).join('')}</div></li>`}
+ const cid=s.id+'_'+i,ks=s.tasks.map(k=>K(s.id,i,k[0])),full=s.tasks.every((k,ti)=>!isSc(k)||pr[ks[ti]]),some=ks.some(k=>pr[k]),mk=MK[s.id][i],tr=mk>=8?'h':mk>=6?'m':'l',pin=X.focus.includes(cid);
+ return `<li class="card a-${s.id} ${full?'full':some?'part':''} ${justFull===cid?'celebrate':''}"><div class="ch"><span class="cno">${String(i+1).padStart(2,'0')}</span><span class="cn">${s.ch[i]}</span>${home?`<span class="stag">${s.name}</span>`:''}<span class="wt ${tr}" title="${mk} board marks">${tr==='h'?'High · ':tr==='m'?'Medium · ':''}${mk} marks</span><button class="star ${pin?'on':''} ${justS===cid?'just':''}" data-star="${cid}" aria-pressed="${pin}" aria-label="${pin?'Unpin from':'Pin to'} Today’s Focus">${STAR}</button></div><div class="tasks">${s.tasks.map((k,ti)=>{const key=ks[ti],on=!!pr[key];return `<button class="chk ${on?'on':''} ${on&&justK===key?'just':''} ${!on&&justOffK===key?'offp':''}" data-k="${key}" aria-pressed="${on}"><i><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i>${k[1]}</button>`}).join('')}</div></li>`}
 function tracker(){
  const pr=state.progress,f=fresh;fresh=false;
  const tabs=[['home','Home'],...SUBJ.map(s=>[s.id,s.name])];
@@ -406,14 +409,14 @@ function tracker(){
    <div class="kpi"><b>${dl===null?'–':dl}<small>${dl===1?'day':'days'}</small></b><em>${dl===null?'Set a target date':dl>0?'Left · '+fmt:'Target reached'}</em></div>
   </div></div></section>
   <div class="sechead"><p class="label">Today’s Focus</p><div class="shact"><span class="fcount">${fi.length} selected</span><button class="pkbtn ${pickOpen?'on':''}" data-pktoggle aria-expanded="${pickOpen}">${pickOpen?'Done':fi.length?'Edit chapters':'Choose chapters'}</button></div></div>
-  ${pickOpen?`<div class="card picker ${pf?'enter':''}"><div class="pk-head"><span>Pick the chapters you want to work on today</span>${X.focus.length?'<button class="pkclr" data-pkclear>Clear all</button>':''}</div><div class="pk-body">${SUBJ.map(s=>`<div class="pk-sub a-${s.id}"><p class="label pk-lbl">${s.name}</p><div class="pk-grid">${s.ch.map((c,i)=>{const id=s.id+'_'+i,on=X.focus.includes(id),dn=s.tasks.every(k=>pr[K(s.id,i,k[0])]);return `<button class="pk ${on?'on':''} ${dn?'dn':''}" data-pick="${id}" aria-pressed="${on}"><i><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i><span class="pn">${String(i+1).padStart(2,'0')}</span><span class="pt">${c}</span>${dn?'<span class="pd">Done</span>':''}</button>`}).join('')}</div></div>`).join('')}</div></div>`:''}
+  ${pickOpen?`<div class="card picker ${pf?'enter':''}"><div class="pk-head"><span>Pick the chapters you want to work on today</span>${X.focus.length?'<button class="pkclr" data-pkclear>Clear all</button>':''}</div><div class="pk-body">${SUBJ.map(s=>`<div class="pk-sub a-${s.id}"><p class="label pk-lbl">${s.name}</p><div class="pk-grid">${s.ch.map((c,i)=>{const id=s.id+'_'+i,on=X.focus.includes(id),dn=s.tasks.every(k=>!isSc(k)||pr[K(s.id,i,k[0])]);return `<button class="pk ${on?'on':''} ${dn?'dn':''}" data-pick="${id}" aria-pressed="${on}"><i><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i><span class="pn">${String(i+1).padStart(2,'0')}</span><span class="pt">${c}</span>${dn?'<span class="pd">Done</span>':''}</button>`}).join('')}</div></div>`).join('')}</div></div>`:''}
   ${fi.length?`<ul class="focl">${fi.map(([s,i])=>chLi(s,i,pr,true)).join('')}</ul>`:pickOpen?'':`<div class="card empty">${STAR}<p style="margin:0">Choose the chapters you want to focus on today.<br><span>Use “Choose chapters” above, or tap the star beside any chapter in a subject.</span></p></div>`}
   <div class="sechead"><p class="label">Subjects</p></div>
   <div class="cards">${SUBJ.map(s=>{const t=stats(s,pr);return `<button class="card sub a-${s.id}" data-go="${s.id}"><div class="sub-top"><span class="label">${s.no}</span><span class="arr" aria-hidden="true">→</span></div><h2>${s.name}</h2><div class="sub-main"><div class="meta"><b>${t.cd}</b> / ${t.n} chapters<br><b>${fmtM(t.mg)}</b> / ${t.mk} marks</div>${ring(t.pct,88,8,'h-'+s.id,'',`<div class="rnum">${t.pct}<small>%</small></div>`)}</div></button>`}).join('')}</div>
   <p class="label syncl ${mode==='sync'?(syncErr?'err':'ok'):'loc'}">${mode==='sync'?(syncErr?'Couldn’t sync · saved on this device':'Private to your account · synced across devices'):'Saved in this browser only'}</p>`}
  else{const s=SUBJ.find(x=>x.id===view),t=stats(s,pr),left=s.ch.length-t.cd;
   body=`<section class="shead card"><span class="chip-no">${s.no}</span><h1 class="nm">${s.name}</h1>
-  <div class="shead-stats"><h1 class="big">${t.pct}<span class="pc">%</span></h1><div class="hstats"><div class="hs"><b>${t.cd}<small>/ ${t.n}</small></b><em>Chapters</em></div><div class="hs"><b>${fmtM(t.mg)}<small>/ ${t.mk}</small></b><em>Marks</em></div><div class="hs"><b>${t.done}<small>/ ${t.total}</small></b><em>Tasks</em></div></div></div>${bar(t.pct,'lg','hd-'+s.id)}<p class="wnote wn2">Progress is weighted by CBSE board-exam marks, so bigger chapters move the bar more.</p></section>
+  <div class="shead-stats"><h1 class="big">${t.pct}<span class="pc">%</span></h1><div class="hstats"><div class="hs"><b>${t.cd}<small>/ ${t.n}</small></b><em>Chapters</em></div><div class="hs"><b>${fmtM(t.mg)}<small>/ ${t.mk}</small></b><em>Marks</em></div><div class="hs"><b>${t.done}<small>/ ${t.total}</small></b><em>Tasks</em></div><div class="hs"><b>${t.rev}<small>/ ${t.n}</small></b><em>Revised</em></div></div></div>${bar(t.pct,'lg','hd-'+s.id)}<p class="wnote wn2">Progress is weighted by CBSE board-exam marks, so bigger chapters move the bar more. Revision is tracked separately and doesn’t count toward it.</p></section>
   <details class="card dt"><summary class="label">View subject progress</summary><div class="dbody">${s.tasks.map(k=>{const q=t.perP[k[0]];return `<div class="drow"><div class="dhead"><span>${k[1]}</span><span>${q}% · ${t.per[k[0]]}/${t.n}</span></div>${bar(q,'','dt-'+s.id+'-'+k[0])}</div>`}).join('')}</div></details>
   <div class="toolbar"><span class="tcount"><b>${left}</b> of ${s.ch.length} chapters left</span><button class="tog" role="switch" aria-checked="${X.only}" data-only><span class="sw"></span>Show incomplete only</button></div>
   <ul class="${X.only?'only':''} ${left===0?'alldone':''}">${s.ch.map((c,i)=>chLi(s,i,pr,false)).join('')}</ul><div class="card allclear">All ${s.ch.length} chapters complete. Nicely done.</div>`}
@@ -421,9 +424,9 @@ function tracker(){
  <nav class="tabs">${tabs.map(t=>`<button class="${acc(t[0])} ${view===t[0]?'on':''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>`;
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;fresh=true;scrollTo(0,0);render()});
  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,y=scrollY,np={...state.progress},[sid,ci]=k.split('_'),sj=SUBJ.find(x=>x.id===sid);
-  const wasFull=sj.tasks.every(t=>np[K(sid,ci,t[0])]);
+  const wasFull=sj.tasks.every(t=>!isSc(t)||np[K(sid,ci,t[0])]);
   if(np[k])delete np[k];else np[k]=true;
-  const on=!!np[k],nowFull=sj.tasks.every(t=>np[K(sid,ci,t[0])]);
+  const on=!!np[k],nowFull=sj.tasks.every(t=>!isSc(t)||np[K(sid,ci,t[0])]);
   state.progress=np;justK=on?k:null;justOffK=on?null:k;justFull=!wasFull&&nowFull?sid+'_'+ci:null;
   logDay(k,on);persist();render();
   if(justFull){const nb=app.querySelector(`[data-k="${k}"]`),li=nb&&nb.closest('li');if(li)burst(li,nb)}
