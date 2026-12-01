@@ -31,14 +31,11 @@
         }
       }
 
- 5) COPY TWO VALUES INTO THIS FILE
-    Project settings (gear icon) -> General -> "Your apps" -> click the Web icon </>
-    -> register an app (skip Firebase Hosting) -> you will see a firebaseConfig block.
-    Copy these two values into the  FB = { ... }  line in the JavaScript near the bottom of this file
-    (search for  PASTE YOUR FIREBASE VALUES HERE):
-        apiKey      ->  FB.apiKey
-        projectId   ->  FB.projectId
-    (The other firebaseConfig fields are not needed.)
+ 5) FIREBASE VALUES  (ALREADY FILLED IN for project "tracker-8c7b8")
+    The apiKey and projectId are set in the  FB = { ... }  line in the JavaScript near the
+    bottom of this file (search for  PASTE YOUR FIREBASE VALUES HERE). Only these two are
+    needed; the rest of firebaseConfig (authDomain, appId, analytics...) is not used.
+    Using a different Firebase project later? Replace those two values.
 
  6) RECOMMENDED: RESTRICT THE API KEY  (the key is public by design; rules protect data)
     console.cloud.google.com -> same project -> APIs & Services -> Credentials ->
@@ -440,6 +437,9 @@ li.celebrate .ch::after{animation:badgePop .6s .12s var(--ease) both}
 .gbar button{flex:none;font-size:12.5px;font-weight:800;color:#FFC067;text-decoration:underline;text-underline-offset:3px}
 .gbar button:hover{color:#FFD9A6}
 .syncl.sv::before{background:#FFB454;box-shadow:0 0 10px #FFB454}
+.am-st,.syncl{height:auto;text-align:left}
+.syncl{text-align:center;line-height:1.55;max-width:520px;margin-left:auto;margin-right:auto}
+.syncl.err,.syncl.sv{flex-wrap:nowrap}
 @media(max-width:780px){.auth{grid-template-columns:1fr;gap:30px;min-height:0;padding-bottom:70px}.a-feats{display:none}.a-subs{margin-bottom:6px}.a-title{font-size:clamp(50px,16vw,72px)}.a-card{padding:22px 20px}}
 @media(max-width:780px){.onauth .sig{display:none}}
 @media(max-width:640px){.gbar{margin-top:-14px}.who.acct{max-width:150px}}
@@ -477,10 +477,10 @@ const hash=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new 
 //           (document users/<uid>) through Firebase's REST APIs. Email + password sign-in uses Firebase Auth.
 // ---------------------------------------------------------------------------------------------
 // PASTE YOUR FIREBASE VALUES HERE (see the setup steps at the very top of this file):
-const FB={apiKey:'YOUR_API_KEY',projectId:'YOUR_PROJECT_ID'};
+const FB={apiKey:'AIzaSyAlH1JdniXoOg1PY0h0M9j4Qk2wTuDMSnE',projectId:'tracker-8c7b8'};
 // ---------------------------------------------------------------------------------------------
 const cloudOn=()=>[FB.apiKey,FB.projectId].every(v=>v&&!/^YOUR_/.test(v));
-let NS='',screen='boot',sess=null,needPull=false,inflight=false,syncErr=false,pushT=null,acctOpen=false;
+let NS='',screen='boot',sess=null,needPull=false,inflight=false,syncErr=false,lastErr=null,pushT=null,acctOpen=false;
 let state={progress:{}};
 const lsk=n=>n+NS;
 const getLS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -559,26 +559,30 @@ const niceErr=e=>{const m=String(e&&e.message||'');
 
 // ---- sync engine: debounce local changes, push to Firestore, pull newer data on focus ----
 function syncState(){return!sess?'loc':syncErr?'err':(isDirty()||inflight)?'sv':'ok'}
-const syncLabel=()=>({loc:'Saved in this browser only',err:'Couldn’t reach the cloud · saved on this device, will retry',sv:'Saving to your account…',ok:'Synced to your account'}[syncState()]);
+const errLabel=()=>{const e=lastErr;if(e&&!e.net&&(e.status===403||e.status===404))return'Cloud save is blocked · create the Firestore database and publish the rules (setup steps 3–4). Saved on this device meanwhile.';return'Couldn’t reach the cloud · saved on this device, will retry'};
+const syncLabel=()=>({loc:'Saved in this browser only',err:errLabel(),sv:'Saving to your account…',ok:'Synced to your account'}[syncState()]);
 function updateSyncUI(){document.querySelectorAll('[data-syncl]').forEach(e=>{e.className='label syncl '+syncState();e.textContent=syncLabel()});
  document.querySelectorAll('[data-syncstat]').forEach(e=>{e.className='am-st '+syncState();e.textContent=syncLabel()})}
 function schedulePush(){if(!sess||!cloudOn())return;clearTimeout(pushT);pushT=setTimeout(syncCycle,700);updateSyncUI()}
 async function putNow(){const st=localTs();
  try{await cloudPut(buildPayload());if(localTs()===st)setDirty(false);return true}
- catch(e){if(e.fatal)throw e;setDirty(true);return false}}
-async function reconcileWith(r){let changed=false,ok=true;const lts=localTs(),rts=r?(r.ts||0):0;
+ catch(e){if(e.fatal)throw e;lastErr=e;setDirty(true);return false}}
+// first=true: this device hasn't compared notes with the cloud yet this session, so local edits are MERGED in
+// (never allowed to overwrite cloud data it hasn't seen); after that, newest write wins.
+async function reconcileWith(r,first){let changed=false,ok=true;const lts=localTs(),rts=r?(r.ts||0):0;
  if(!r)ok=await putNow();
- else if(rts>lts){if(isDirty()){applyPayload(mergePayload(r,buildPayload()));changed=true;ok=await putNow()}else{applyPayload(r);changed=true}}
+ else if(isDirty()&&(first||rts>lts)){applyPayload(mergePayload(r,buildPayload()));changed=true;ok=await putNow()}
+ else if(rts>lts){applyPayload(r);changed=true}
  else if(rts<lts||isDirty())ok=await putNow();
  return{changed,ok}}
 async function syncCycle(){
  if(!sess||!cloudOn()||inflight)return;inflight=true;updateSyncUI();let changed=false,ok=true;
  try{
-  if(needPull){const o=await reconcileWith(await cloudGet());needPull=false;changed=o.changed;ok=o.ok}
+  if(needPull){const o=await reconcileWith(await cloudGet(),true);needPull=false;changed=o.changed;ok=o.ok}
   else if(isDirty())ok=await putNow();
   else{const r=await cloudGet();if(r&&(r.ts||0)>localTs()){applyPayload(r);changed=true}}
-  syncErr=!ok;
- }catch(e){if(e.fatal){inflight=false;forceLogout('Your session expired. Please log in again.');return}syncErr=true}
+  syncErr=!ok;if(ok)lastErr=null;
+ }catch(e){if(e.fatal){inflight=false;forceLogout('Your session expired. Please log in again.');return}lastErr=e;syncErr=true}
  inflight=false;updateSyncUI();
  if(changed&&screen==='tracker'){drawDock();const y=scrollY;render();scrollTo(0,y)}
  if(isDirty()&&!syncErr)schedulePush()}
@@ -588,11 +592,13 @@ function showTracker(){screen='tracker';view='home';fresh=true;acctOpen=false;sc
 function enterGuest(){setLS('c12entry','guest');sess=null;NS='';loadLocalAll();showTracker()}
 async function enterAccount(){
  NS='_'+sess.uid;loadLocalAll();
- const remote=await cloudGet();                      // throws → shown on the auth screen
+ let remote=null,reach=true;
+ try{remote=await cloudGet()}catch(e){if(e.fatal)throw e;reach=false;lastErr=e}   // database not ready / offline: still let the user in
  const cached=!!getLS(lsk('c12ts'));
- if(remote){if(cached)await reconcileWith(remote);else applyPayload(remote)}
+ if(!reach){needPull=true;syncErr=true;setLS('c12entry','account');showTracker();setTimeout(syncCycle,4000);return}
+ if(remote){if(cached)await reconcileWith(remote,true);else applyPayload(remote)}
  else if(cached)await putNow();
- needPull=false;syncErr=false;
+ needPull=false;syncErr=false;lastErr=null;
  const g=guestPayload();
  if(hasData(g)&&getLS('c12gh_'+sess.uid)!==dataSig(g)){
   const cur=buildPayload(),hasAcct=hasData(cur),c=await askMerge(hasAcct,g);
