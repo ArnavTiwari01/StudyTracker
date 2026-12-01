@@ -1,4 +1,63 @@
 <!doctype html>
+<!--
+=====================================================================================
+ CLASS 12 STUDY TRACKER — ACCOUNT + CLOUD SYNC SETUP  (about 10 minutes, free tier)
+=====================================================================================
+ Accounts use Firebase Authentication (email + password). Progress is saved to
+ Cloud Firestore (document  users/<uid>)  so it survives clearing history, a new
+ laptop, a new browser or a reset. Guest mode uses only this browser's localStorage.
+ This file talks to Firebase's REST APIs directly: no SDK and no extra scripts.
+
+ 1) CREATE THE PROJECT
+    console.firebase.google.com  ->  Add project  ->  any name  (Analytics: off is fine).
+
+ 2) TURN ON EMAIL/PASSWORD LOGIN
+    Build -> Authentication -> Get started -> Sign-in method -> Email/Password
+    -> Enable the first switch ("Email/Password") -> Save.
+
+ 3) CREATE THE DATABASE
+    Build -> Firestore Database -> Create database -> choose a region near you
+    -> start in PRODUCTION mode.
+
+ 4) LOCK IT DOWN (each user can only read/write their own document)
+    Firestore -> Rules tab -> replace everything with the rules below -> Publish.
+
+      rules_version = '2';
+      service cloud.firestore {
+        match /databases/{database}/documents {
+          match /users/{uid} {
+            allow read, write: if request.auth != null && request.auth.uid == uid;
+          }
+        }
+      }
+
+ 5) COPY TWO VALUES INTO THIS FILE
+    Project settings (gear icon) -> General -> "Your apps" -> click the Web icon </>
+    -> register an app (skip Firebase Hosting) -> you will see a firebaseConfig block.
+    Copy these two values into the  FB = { ... }  line in the JavaScript near the bottom of this file
+    (search for  PASTE YOUR FIREBASE VALUES HERE):
+        apiKey      ->  FB.apiKey
+        projectId   ->  FB.projectId
+    (The other firebaseConfig fields are not needed.)
+
+ 6) RECOMMENDED: RESTRICT THE API KEY  (the key is public by design; rules protect data)
+    console.cloud.google.com -> same project -> APIs & Services -> Credentials ->
+    open the "Browser key" -> Application restrictions: HTTP referrers ->
+    add  https://YOUR-USERNAME.github.io/*  and  http://localhost/*  ->
+    API restrictions: Identity Toolkit API, Token Service API, Cloud Firestore API.
+    (If you ever see "requests from referer are blocked", the referrer list is the cause.)
+
+ 7) PASSWORD-RESET EMAILS (optional): Authentication -> Templates lets you edit the email.
+
+ 8) DEPLOY: upload this file as  index.html  to your GitHub Pages repo. Open the site:
+    first visit shows Login / Sign up / Guest. Test: sign up, tick something, open the
+    site in a private window, log in, and your progress appears.
+
+ Until step 5 is done, the login form shows "Accounts aren't set up yet" and Guest mode
+ still works. Sync is last-write-wins, with a merge when you log in with local changes.
+=====================================================================================
+-->
+
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -300,6 +359,90 @@ li.celebrate .ch::after{animation:badgePop .6s .12s var(--ease) both}
 @keyframes sigLine{to{width:18px}}
 @keyframes sigWave{0%,100%{opacity:.35;transform:translateY(0)}18%{opacity:1;transform:translateY(-1px)}36%{opacity:.35;transform:translateY(0)}}
 @media(max-width:640px){.sig{bottom:calc(72px + env(safe-area-inset-bottom,0px));left:16px}}
+
+/* ===== auth / landing screen ===== */
+[hidden]{display:none!important}
+.auth{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center;min-height:calc(100vh - 120px);padding:12px 0 56px;animation:pageIn .6s var(--ease) both}
+.a-kick{display:flex;align-items:center;gap:10px}
+.a-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px var(--teal)}
+.a-title{font-size:clamp(54px,9vw,92px);line-height:.94;letter-spacing:-.045em;margin:18px 0 22px;background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.58));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.a-lead{font-size:16px;line-height:1.65;color:rgba(245,246,248,.76);max-width:44ch;margin:0 0 22px}
+.a-subs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:34px}
+.a-sub{padding:6px 13px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--a);background:rgba(var(--ag),.1);border:1px solid rgba(var(--ag),.28)}
+.a-feats{display:grid;gap:18px}
+.a-feat{display:flex;gap:14px;align-items:flex-start}
+.a-feat i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--a);box-shadow:0 0 12px rgba(var(--ag),.7)}
+.a-feat b{display:block;font-size:14px;font-weight:700;margin-bottom:3px}
+.a-feat span{display:block;font-size:13px;line-height:1.5;color:var(--mute)}
+.a-card{position:relative;padding:26px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:13px;background:rgba(0,0,0,.28);border:1px solid var(--line);margin-bottom:24px}
+.seg button{flex:1;padding:10px 0;border-radius:10px;font-size:13px;font-weight:700;color:var(--mute);transition:background .25s,color .25s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.a-h{font-size:23px;font-weight:800;letter-spacing:-.025em;margin:0 0 5px}
+.a-p{margin:0 0 20px;font-size:13px;color:var(--mute);line-height:1.5}
+.a-note{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:rgba(110,168,255,.08);border:1px solid rgba(110,168,255,.25);color:#BCD4FF;font-size:12.5px;line-height:1.55}
+.fld{display:block;margin-bottom:14px}
+.fld>span{display:block;margin-bottom:7px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.fld em{font-style:normal;opacity:.65;text-transform:none;letter-spacing:0;margin-left:6px;font-weight:600}
+.in{display:block;width:100%;height:48px;padding:0 15px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);color:var(--ink);font:inherit;font-size:15px;text-shadow:none;outline:0;transition:border-color .2s,box-shadow .2s,background .2s}
+.in::placeholder{color:rgba(156,157,170,.7)}
+.in:focus{border-color:rgba(110,168,255,.75);box-shadow:0 0 0 3px rgba(110,168,255,.16);background:rgba(0,0,0,.36)}
+.pw{position:relative}.pw .in{padding-right:68px}
+.eye{position:absolute;right:6px;top:6px;height:36px;padding:0 12px;border-radius:9px;font-size:12px;font-weight:700;color:var(--mute);transition:color .2s,background .2s}
+.eye:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.aerr,.ainfo{margin:2px 0 14px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5}
+.aerr{color:#FFA3A3;background:rgba(255,99,99,.09);border:1px solid rgba(255,99,99,.26)}
+.ainfo{color:#8DEBCB;background:rgba(56,217,169,.09);border:1px solid rgba(56,217,169,.26)}
+.btn{transition:transform .15s var(--ease),background .25s,border-color .25s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn.wide{display:block;width:100%;text-align:center}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;opacity:.7}
+.btn.p:not(:disabled):hover{background:#fff}
+.a-link{display:block;margin:15px auto 0;font-size:12.5px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px;transition:color .2s}
+.a-link:hover{color:var(--ink)}
+.a-or{display:flex;align-items:center;gap:14px;margin:24px 0 18px;color:var(--mute);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.a-or::before,.a-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.a-guest{background:rgba(255,255,255,.05)}
+@media(hover:hover){.a-guest:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}}
+.a-warn{display:flex;gap:11px;margin-top:14px;padding:13px 14px;border-radius:12px;background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.25);color:#E9CCA0;font-size:12.5px;line-height:1.6}
+.a-warn svg{flex:none;width:18px;height:18px;margin-top:2px;fill:none;stroke:#FFB454;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.a-warn p{margin:0}.a-warn b{color:#FFD9A6}
+.a-back{display:inline-flex;margin:-4px 0 16px;font-size:12px;font-weight:700;color:var(--mute);transition:color .2s}
+.a-back:hover{color:var(--ink)}
+.a-load{min-height:70vh;display:grid;place-content:center;justify-items:center;gap:18px}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mcard{max-width:420px!important;padding:26px!important}
+.m-h{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin:10px 0 10px}
+.m-p{margin:0 0 20px;font-size:13.5px;line-height:1.6;color:var(--mute)}
+.m-btns{display:grid;gap:9px}
+.m-n{margin:16px 0 0;font-size:12px;color:var(--mute);text-align:center}
+
+/* account menu + guest reminder (inside the tracker) */
+.acctw{position:relative}
+.who.acct{max-width:210px;padding:5px 14px 5px 5px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:background .25s,border-color .25s}
+@media(hover:hover){.who.acct:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}}
+.who.acct[aria-expanded=true]{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
+.amenu{position:absolute;right:0;top:calc(100% + 10px);width:min(290px,calc(100vw - 40px));z-index:25;padding:16px;text-shadow:none}
+.am-id b{display:block;font-size:15px;font-weight:800}
+.am-id span{display:block;margin-top:3px;font-size:12px;line-height:1.4;color:var(--mute);word-break:break-all}
+.am-st{margin:14px 0 10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.04);font-size:11.5px;font-weight:600;line-height:1.4;color:var(--mute)}
+.am-st.ok{color:#6FE8BF}.am-st.err{color:#FFB454}.am-st.sv{color:#FFC067}
+.am-b{display:block;width:100%;margin-top:6px;padding:11px 13px;border-radius:10px;text-align:left;font-size:13px;font-weight:700;background:rgba(255,255,255,.05);transition:background .2s,transform .15s}
+.am-b:hover{background:rgba(255,255,255,.1)}.am-b:active{transform:scale(.98)}
+.am-b.dn{color:#FF9E9E}
+.am-b.p{background:var(--ink);color:var(--bg);text-align:center}.am-b.p:hover{background:#fff}
+.gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-22px 0 30px;padding:10px 14px;border-radius:14px;background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.24);color:#E9CCA0;font-size:12.5px;line-height:1.45;text-shadow:none}
+.gbar svg{flex:none;width:16px;height:16px;fill:none;stroke:#FFB454;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.gbar span{flex:1 1 220px}
+.gbar button{flex:none;font-size:12.5px;font-weight:800;color:#FFC067;text-decoration:underline;text-underline-offset:3px}
+.gbar button:hover{color:#FFD9A6}
+.syncl.sv::before{background:#FFB454;box-shadow:0 0 10px #FFB454}
+@media(max-width:780px){.auth{grid-template-columns:1fr;gap:30px;min-height:0;padding-bottom:70px}.a-feats{display:none}.a-subs{margin-bottom:6px}.a-title{font-size:clamp(50px,16vw,72px)}.a-card{padding:22px 20px}}
+@media(max-width:780px){.onauth .sig{display:none}}
+@media(max-width:640px){.gbar{margin-top:-14px}.who.acct{max-width:150px}}
 </style></head>
 <body><div id="bg"></div><div id="scrim"></div><div class="wrap" id="app"></div><div id="dock"></div><div class="sig" id="sig" aria-label="Arnav Tiwari"></div>
 <script>
@@ -328,34 +471,231 @@ function overall(p){const a=SUBJ.map(s=>stats(s,p));const done=a.reduce((x,y)=>x
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hash=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('c12:'+x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 
-// ---- storage: each signed-in viewer gets a private doc; localStorage fallback ----
-let state={progress:{}},ref=null,saving=Promise.resolve(),mode='local',who='';
+// ---- storage & accounts ----
+// GUEST   : data lives only in this browser's localStorage (keys c12 / c12x / c12prefs, same as before).
+// ACCOUNT : same data is cached in localStorage under per-account keys AND saved to Firebase Firestore
+//           (document users/<uid>) through Firebase's REST APIs. Email + password sign-in uses Firebase Auth.
+// ---------------------------------------------------------------------------------------------
+// PASTE YOUR FIREBASE VALUES HERE (see the setup steps at the very top of this file):
+const FB={apiKey:'YOUR_API_KEY',projectId:'YOUR_PROJECT_ID'};
+// ---------------------------------------------------------------------------------------------
+const cloudOn=()=>[FB.apiKey,FB.projectId].every(v=>v&&!/^YOUR_/.test(v));
+let NS='',screen='boot',sess=null,needPull=false,inflight=false,syncErr=false,pushT=null,acctOpen=false;
+let state={progress:{}};
+const lsk=n=>n+NS;
+const getLS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const setLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const rmLS=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const jget=k=>{try{return JSON.parse(getLS(k)||'null')}catch(e){return null}};
 const firstProgress=d=>d&&d.progress?{...d.progress}:(d&&d.profiles?{...((Object.values(d.profiles)[0]||{}).progress||{})}:null);
-let dirty=0,syncErr=false;
-function persist(){
- try{localStorage.setItem('c12',JSON.stringify(state))}catch(e){}
- if(ref){dirty++;const snap=JSON.stringify({progress:state.progress});saving=saving.then(()=>ref.set(JSON.parse(snap))).then(()=>{syncErr=false}).catch(()=>{syncErr=true}).then(()=>{dirty--;render()})}
+const dispName=()=>sess?(sess.name||(sess.email||'').split('@')[0]||'Account'):'Guest';
+const isDirty=()=>getLS(lsk('c12dirty'))==='1';
+const setDirty=v=>v?setLS(lsk('c12dirty'),'1'):rmLS(lsk('c12dirty'));
+const localTs=()=>+(getLS(lsk('c12ts'))||0);
+
+// load progress + extras + prefs for the current namespace (guest or account)
+function loadLocalAll(){
+ state={progress:{}};
+ try{const p=firstProgress(jget(lsk('c12')));if(p)state.progress=p}catch(e){}
+ X={focus:[],log:{},only:false};
+ const x=jget(lsk('c12x'));
+ if(x){X.focus=(Array.isArray(x.focus)?x.focus:[]).filter((c,n,a)=>chOf(c)&&a.indexOf(c)===n);X.log=x.log&&typeof x.log==='object'?x.log:{};X.only=!!x.only}
+ P={h24:false,quotes:true};Object.assign(P,jget(lsk('c12prefs'))||{});
 }
-async function init(){
- try{const p=firstProgress(JSON.parse(localStorage.getItem('c12')||'null'));if(p)state.progress=p}catch(e){}
- render();
+function touch(){if(!sess)return;setLS(lsk('c12ts'),String(Date.now()));setDirty(true);schedulePush()}
+function persist(){setLS(lsk('c12'),JSON.stringify(state));touch()}
+
+// ---- sync payload helpers ----
+const buildPayload=()=>({v:1,ts:localTs()||Date.now(),progress:state.progress,focus:X.focus,log:X.log,only:X.only,prefs:{h24:!!P.h24,quotes:!!P.quotes}});
+function applyPayload(p){
+ state={progress:{...(p.progress||{})}};
+ X={focus:(Array.isArray(p.focus)?p.focus:[]).filter((c,n,a)=>chOf(c)&&a.indexOf(c)===n),log:p.log&&typeof p.log==='object'?p.log:{},only:!!p.only};
+ P={h24:false,quotes:true,...(p.prefs||{})};
+ setLS(lsk('c12'),JSON.stringify(state));setLS(lsk('c12x'),JSON.stringify(X));setLS(lsk('c12prefs'),JSON.stringify(P));setLS(lsk('c12ts'),String(p.ts||Date.now()))}
+// union: anything ticked / pinned / logged on either side is kept (a merge can never remove a tick)
+function mergePayload(a,b){const log={};
+ for(const src of [a.log||{},b.log||{}])for(const d in src)log[d]=[...new Set([...(log[d]||[]),...src[d]])];
+ return{v:1,ts:Date.now(),progress:{...(a.progress||{}),...(b.progress||{})},focus:[...new Set([...(a.focus||[]),...(b.focus||[])])],log,only:!!(b.only??a.only),prefs:b.prefs||a.prefs||{}}}
+function guestPayload(){const x=jget('c12x')||{};
+ return{v:1,ts:Date.now(),progress:firstProgress(jget('c12'))||{},focus:Array.isArray(x.focus)?x.focus:[],log:x.log&&typeof x.log==='object'?x.log:{},only:!!x.only,prefs:jget('c12prefs')||{}}}
+const hasData=g=>Object.keys(g.progress).length>0||g.focus.length>0||Object.keys(g.log).length>0;
+const dataSig=g=>Object.keys(g.progress).sort().join(',')+'|'+g.focus.join(',')+'|'+Object.keys(g.log).sort().join(',');
+
+// ---- Firebase REST (Auth + Firestore) — no SDK, no external scripts ----
+async function api(url,opts){let r;
+ try{r=await fetch(url,opts)}catch(e){const er=new Error('NETWORK');er.net=true;throw er}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const er=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));er.status=r.status;throw er}
+ return j}
+const idk=ep=>`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${encodeURIComponent(FB.apiKey)}`;
+const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const persistAuth=()=>setLS('c12auth',JSON.stringify({uid:sess.uid,email:sess.email,name:sess.name,refresh:sess.refresh}));
+function setSess(j,name){sess={uid:j.localId||j.user_id,email:j.email||(sess&&sess.email)||'',name:name!==undefined?name:(j.displayName||(sess&&sess.name)||''),
+ refresh:j.refreshToken||j.refresh_token,idToken:j.idToken||j.id_token,exp:Date.now()+(+(j.expiresIn||j.expires_in)||3600)*1000};persistAuth()}
+async function token(){
+ if(sess.idToken&&Date.now()<sess.exp-60000)return sess.idToken;
+ try{const j=await api('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(FB.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(sess.refresh)});
+  sess.idToken=j.id_token;sess.refresh=j.refresh_token||sess.refresh;sess.exp=Date.now()+(+j.expires_in||3600)*1000;persistAuth();return sess.idToken}
+ catch(e){if(!e.net&&/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_DISABLED|USER_NOT_FOUND|INVALID_GRANT/.test(e.message))e.fatal=true;throw e}}
+const docUrl=()=>`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/users/${encodeURIComponent(sess.uid)}`;
+async function cloudGet(){
+ try{const j=await api(docUrl(),{headers:{Authorization:'Bearer '+await token()}});
+  const s=j&&j.fields&&j.fields.data&&j.fields.data.stringValue;return s?JSON.parse(s):null}
+ catch(e){if(e.status===404&&!/database/i.test(e.message))return null;throw e}}
+async function cloudPut(p){
+ await api(docUrl()+'?updateMask.fieldPaths=data',{method:'PATCH',keepalive:true,headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(p)}}})})}
+const niceErr=e=>{const m=String(e&&e.message||'');
+ if(e&&e.net)return'Can’t reach the server. Check your internet connection and try again.';
+ if(/INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD/.test(m))return'Incorrect email or password.';
+ if(/EMAIL_EXISTS/.test(m))return'An account with this email already exists — try logging in.';
+ if(/WEAK_PASSWORD/.test(m))return'Choose a stronger password (at least 6 characters).';
+ if(/INVALID_EMAIL|MISSING_EMAIL/.test(m))return'Enter a valid email address.';
+ if(/TOO_MANY_ATTEMPTS/.test(m))return'Too many attempts. Wait a few minutes and try again.';
+ if(/USER_DISABLED/.test(m))return'This account has been disabled.';
+ if(/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED/.test(m))return'Email/password sign-in isn’t enabled in Firebase yet (setup step 2).';
+ if(/API key|API_KEY/i.test(m))return'Firebase rejected the API key. Check the key and its restrictions (setup steps 5–6).';
+ if(e&&e.status===403)return'Signed in, but the database blocked access. Check the Firestore rules (setup step 4).';
+ return'Something went wrong. Please try again.'};
+
+// ---- sync engine: debounce local changes, push to Firestore, pull newer data on focus ----
+function syncState(){return!sess?'loc':syncErr?'err':(isDirty()||inflight)?'sv':'ok'}
+const syncLabel=()=>({loc:'Saved in this browser only',err:'Couldn’t reach the cloud · saved on this device, will retry',sv:'Saving to your account…',ok:'Synced to your account'}[syncState()]);
+function updateSyncUI(){document.querySelectorAll('[data-syncl]').forEach(e=>{e.className='label syncl '+syncState();e.textContent=syncLabel()});
+ document.querySelectorAll('[data-syncstat]').forEach(e=>{e.className='am-st '+syncState();e.textContent=syncLabel()})}
+function schedulePush(){if(!sess||!cloudOn())return;clearTimeout(pushT);pushT=setTimeout(syncCycle,700);updateSyncUI()}
+async function putNow(){const st=localTs();
+ try{await cloudPut(buildPayload());if(localTs()===st)setDirty(false);return true}
+ catch(e){if(e.fatal)throw e;setDirty(true);return false}}
+async function reconcileWith(r){let changed=false,ok=true;const lts=localTs(),rts=r?(r.ts||0):0;
+ if(!r)ok=await putNow();
+ else if(rts>lts){if(isDirty()){applyPayload(mergePayload(r,buildPayload()));changed=true;ok=await putNow()}else{applyPayload(r);changed=true}}
+ else if(rts<lts||isDirty())ok=await putNow();
+ return{changed,ok}}
+async function syncCycle(){
+ if(!sess||!cloudOn()||inflight)return;inflight=true;updateSyncUI();let changed=false,ok=true;
  try{
-  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!db||!user)return;const id=await user.id();if(!id)return;
-  try{who=((await user.me()).name||'').trim()}catch(e){}
-  ref=db.doc('data/users/'+id+'/tracker');mode='sync';render();
-  ref.onSnapshot(s=>{if(dirty>0)return;
-   if(s.exists){const p=firstProgress(s.data());if(p){state.progress=p;try{localStorage.setItem('c12',JSON.stringify(state))}catch(e){}}
-    if(s.data().profiles)persist()}
-   else if(Object.keys(state.progress).length)persist();
-   render()},()=>{});
- }catch(e){}
+  if(needPull){const o=await reconcileWith(await cloudGet());needPull=false;changed=o.changed;ok=o.ok}
+  else if(isDirty())ok=await putNow();
+  else{const r=await cloudGet();if(r&&(r.ts||0)>localTs()){applyPayload(r);changed=true}}
+  syncErr=!ok;
+ }catch(e){if(e.fatal){inflight=false;forceLogout('Your session expired. Please log in again.');return}syncErr=true}
+ inflight=false;updateSyncUI();
+ if(changed&&screen==='tracker'){drawDock();const y=scrollY;render();scrollTo(0,y)}
+ if(isDirty()&&!syncErr)schedulePush()}
+
+// ---- entering / leaving the tracker ----
+function showTracker(){screen='tracker';view='home';fresh=true;acctOpen=false;scrollTo(0,0);drawDock();render()}
+function enterGuest(){setLS('c12entry','guest');sess=null;NS='';loadLocalAll();showTracker()}
+async function enterAccount(){
+ NS='_'+sess.uid;loadLocalAll();
+ const remote=await cloudGet();                      // throws → shown on the auth screen
+ const cached=!!getLS(lsk('c12ts'));
+ if(remote){if(cached)await reconcileWith(remote);else applyPayload(remote)}
+ else if(cached)await putNow();
+ needPull=false;syncErr=false;
+ const g=guestPayload();
+ if(hasData(g)&&getLS('c12gh_'+sess.uid)!==dataSig(g)){
+  const cur=buildPayload(),hasAcct=hasData(cur),c=await askMerge(hasAcct,g);
+  if(c==='merge')applyPayload(mergePayload(cur,g));else if(c==='local')applyPayload({...g,ts:Date.now()});
+  if(c!=='account'){setLS(lsk('c12ts'),String(Date.now()));setDirty(true);if(!(await putNow()))syncErr=true}
+  setLS('c12gh_'+sess.uid,dataSig(g));
+ }else if(!remote&&!cached){setLS(lsk('c12ts'),String(Date.now()));setDirty(true);if(!(await putNow()))syncErr=true}
+ setLS('c12entry','account');showTracker()}
+async function resume(){            // returning logged-in visitor: show cached data instantly, then sync
+ const cached=!!getLS(lsk('c12ts'));loadLocalAll();needPull=true;
+ if(cached)showTracker();else{screen='loading';render()}
+ try{await syncCycle()}finally{if(screen==='loading'&&sess)showTracker()}}
+function dropSession(){if(sess){['c12','c12x','c12prefs','c12ts','c12dirty'].forEach(k=>rmLS(k+'_'+sess.uid))}
+ rmLS('c12auth');rmLS('c12entry');sess=null;NS='';clearTimeout(pushT);acctOpen=false;needPull=false;syncErr=false}
+function toAuth(msg,info){authErr=msg||'';authInfo=info||'';authBack=false;authTab='login';screen='auth';loadLocalAll();drawDock();scrollTo(0,0);render()}
+function forceLogout(msg){dropSession();toAuth(msg)}
+async function logout(){
+ if(sess&&isDirty()){clearTimeout(pushT);let ok=false;try{ok=await putNow()}catch(e){}
+  if(!ok&&!confirm('Some changes haven’t reached the cloud yet and will be lost if you log out. Log out anyway?'))return}
+ dropSession();toAuth('','You’ve been logged out.')}
+function askMerge(hasAcct,g){return new Promise(res=>{
+ const n=Object.keys(g.progress).length,m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card mcard" role="dialog" aria-modal="true"><p class="label">Found on this device</p><h2 class="m-h">Save your guest progress to your account?</h2>
+ <p class="m-p">${n?`This browser has ${n} ticked item${n===1?'':'s'} from guest mode.`:'This browser has pinned chapters or streak history from guest mode.'} ${hasAcct?'Your account already has saved progress too.':'Your account is empty right now.'}</p>
+ <div class="m-btns">${hasAcct?`<button class="btn p wide" data-c="merge">Merge both<small>keeps everything ticked on either side</small></button><button class="btn wide" data-c="account">Keep my account data only</button><button class="btn wide" data-c="local">Replace account with this browser’s data</button>`
+ :`<button class="btn p wide" data-c="merge">Save it to my account</button><button class="btn wide" data-c="account">Start fresh</button>`}</div>
+ <p class="m-n">Your guest copy stays in this browser either way.</p></div>`;
+ m.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;m.remove();res(b.dataset.c)};document.body.appendChild(m)})}
+
+// ---- auth screen (first screen) ----
+let authTab='login',authErr='',authInfo='',authBusy=false,authBack=false,authVals={name:'',email:''},showPw=false;
+const WARN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>';
+function authView(){
+ const cfg=cloudOn(),su=authTab==='signup';
+ app.innerHTML=`<main class="auth">
+ <section class="a-brief">
+  <p class="label a-kick"><span class="a-dot"></span>Class 12 · CBSE</p>
+  <h1 class="a-title">Study<br>Tracker</h1>
+  <p class="a-lead">Track your Physics, Chemistry and Maths prep chapter by chapter — notes, questions and revision — with progress that follows board-exam marks.</p>
+  <div class="a-subs"><span class="a-sub a-phy">Physics</span><span class="a-sub a-chem">Chemistry</span><span class="a-sub a-math">Maths</span></div>
+  <div class="a-feats">${[['phy','Progress that matches the exam','Big chapters move the bar more, just like the paper.'],['chem','Focus and streaks','Pick what to study today and keep a daily streak going.'],['math','Your data, anywhere','Make an account to continue on a new laptop, phone or browser.']].map(f=>`<div class="a-feat a-${f[0]}"><i></i><div><b>${f[1]}</b><span>${f[2]}</span></div></div>`).join('')}</div>
+ </section>
+ <section class="card a-card">
+  ${authBack?'<button class="a-back" data-back>← Back to tracker</button>':''}
+  <div class="seg" role="tablist"><button role="tab" aria-selected="${!su}" class="${su?'':'on'}" data-tab="login">Log in</button><button role="tab" aria-selected="${su}" class="${su?'on':''}" data-tab="signup">Sign up</button></div>
+  <h2 class="a-h">${su?'Create your account':'Welcome back'}</h2>
+  <p class="a-p">${su?'Save your progress to the cloud and use it anywhere.':'Log in to restore your progress.'}</p>
+  ${cfg?'':'<div class="a-note"><b>Accounts aren’t set up yet.</b> Add your Firebase keys in this file (setup steps are at the top) to turn on login. Guest mode works right now.</div>'}
+  <form class="aform" novalidate>
+   ${su?`<label class="fld"><span>Name <em>optional</em></span><input class="in" name="name" type="text" autocomplete="name" placeholder="Your name" value="${esc(authVals.name)}"></label>`:''}
+   <label class="fld"><span>Email</span><input class="in" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${esc(authVals.email)}"></label>
+   <label class="fld"><span>Password</span><div class="pw"><input class="in" name="pw" type="${showPw?'text':'password'}" autocomplete="${su?'new-password':'current-password'}" placeholder="${su?'At least 6 characters':'Your password'}"><button type="button" class="eye" data-eye>${showPw?'Hide':'Show'}</button></div></label>
+   <p class="aerr" role="alert" ${authErr?'':'hidden'}>${esc(authErr)}</p>
+   <p class="ainfo" role="status" ${authInfo?'':'hidden'}>${esc(authInfo)}</p>
+   <button class="btn p wide" type="submit" data-submit ${authBusy||!cfg?'disabled':''}>${su?'Create account':'Log in'}</button>
+   ${su?'':'<button type="button" class="a-link" data-forgot>Forgot password?</button>'}
+  </form>
+  <div class="a-or"><span>or</span></div>
+  <button class="btn wide a-guest" data-guest>Use as Guest</button>
+  <div class="a-warn" role="note">${WARN}<p><b>Guest mode only saves data in this browser.</b> If you clear history, use Incognito, reset your laptop, or open this on a new device/browser, your progress will be lost. Sign up to keep your data safe.</p></div>
+ </section></main>`;
+ const q=s=>app.querySelector(s),vals=()=>{const f=q('.aform');return{name:(f.name&&f.name.value||'').trim(),email:f.email.value.trim().toLowerCase(),pw:f.pw.value}};
+ const keep=()=>{const v=vals();authVals={name:v.name||authVals.name,email:v.email}};
+ const msg=(e,i)=>{authErr=e||'';authInfo=i||'';const a=q('.aerr'),b=q('.ainfo');a.textContent=authErr;a.hidden=!authErr;b.textContent=authInfo;b.hidden=!authInfo};
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{keep();authTab=b.dataset.tab;authErr=authInfo='';authView()});
+ q('[data-eye]').onclick=()=>{keep();const v=q('.aform').pw.value;showPw=!showPw;authView();q('.aform').pw.value=v};
+ const bk=q('[data-back]');if(bk)bk.onclick=()=>{screen='tracker';drawDock();render()};
+ q('[data-guest]').onclick=()=>enterGuest();
+ const fg=q('[data-forgot]');
+ if(fg)fg.onclick=async()=>{const v=vals();if(!cfg)return msg('Accounts aren’t set up yet.');if(!/^\S+@\S+\.\S+$/.test(v.email))return msg('Enter your email above first, then tap “Forgot password?”.');
+  try{await post(idk('sendOobCode'),{requestType:'PASSWORD_RESET',email:v.email});msg('','If an account exists for that email, a reset link is on its way.')}
+  catch(e){if(e.net||!/EMAIL_NOT_FOUND/.test(e.message))msg(niceErr(e));else msg('','If an account exists for that email, a reset link is on its way.')}};
+ q('.aform').onsubmit=async e=>{e.preventDefault();if(authBusy)return;const v=vals();authVals={name:v.name,email:v.email};
+  if(!cfg)return msg('Accounts aren’t set up yet — add your Firebase keys (see top of file).');
+  if(!/^\S+@\S+\.\S+$/.test(v.email))return msg('Enter a valid email address.');
+  if(!v.pw)return msg('Enter your password.');
+  if(su&&v.pw.length<6)return msg('Password must be at least 6 characters.');
+  msg('');authBusy=true;const sb=q('[data-submit]');sb.disabled=true;sb.textContent='Please wait…';
+  try{
+   if(su){const j=await post(idk('signUp'),{email:v.email,password:v.pw,returnSecureToken:true});setSess(j,'');
+    if(v.name){try{const u=await post(idk('update'),{idToken:j.idToken,displayName:v.name,returnSecureToken:true});setSess(u,v.name)}catch(x){}}}
+   else{const j=await post(idk('signInWithPassword'),{email:v.email,password:v.pw,returnSecureToken:true});setSess(j,j.displayName||'')}
+   await enterAccount();authBusy=false;authVals={name:'',email:''};
+  }catch(err){authBusy=false;dropSession();if(screen==='auth'){const b2=q('[data-submit]');if(b2){b2.disabled=false;b2.textContent=su?'Create account':'Log in'}msg(niceErr(err))}}
+ };
+ if(authErr||authInfo)msg(authErr,authInfo);
 }
+function loadView(){app.innerHTML='<div class="a-load"><div class="spin"></div><p class="label">Restoring your data…</p></div>'}
+
+function boot(){
+ const a=jget('c12auth');
+ if(a&&a.uid&&a.refresh&&cloudOn()){sess={uid:a.uid,email:a.email||'',name:a.name||'',refresh:a.refresh,idToken:null,exp:0};NS='_'+a.uid;resume();return}
+ if(getLS('c12entry')==='guest'){enterGuest();return}
+ screen='auth';render()}
+document.addEventListener('visibilitychange',()=>{if(sess&&!document.hidden||sess&&isDirty())syncCycle()});
+window.addEventListener('online',()=>{if(sess)syncCycle()});
+setInterval(()=>{if(sess&&!document.hidden)syncCycle()},60000);
+document.addEventListener('click',e=>{if(acctOpen&&screen==='tracker'&&!e.target.closest('.acctw')){acctOpen=false;const m=document.querySelector('.amenu');if(m)m.remove();const b=document.querySelector('[data-acct]');if(b)b.setAttribute('aria-expanded','false')}},true);
 
 // ---- UI ----
 let view='home',fresh=true,justK=null,justOffK=null,justFull=null,justS=null;
 const app=document.getElementById('app');
-function render(){tracker()}
+function render(){document.body.classList.toggle('onauth',screen!=='tracker');screen==='tracker'?tracker():screen==='auth'?authView():loadView()}
 const LW={};
 const bar=(p,c='',k='')=>`<div class="bar ${c}"><i data-bk="${k}" data-w="${p}" style="width:${LW[k]??0}%"></i></div>`;
 const ring=(p,size,sw,k,cls,inner)=>{const r=(size-sw)/2,m=size/2,C=+(2*Math.PI*r).toFixed(2),w=LW[k]??0;
@@ -367,10 +707,7 @@ let pickOpen=false,pickFresh=false;
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const chOf=c=>{const [a,b]=String(c).split('_'),s=SUBJ.find(x=>x.id===a),i=+b;return s&&Number.isInteger(i)&&i>=0&&i<s.ch.length?[s,i]:null};
 let X={focus:[],log:{},only:false};
-try{const x=JSON.parse(localStorage.getItem('c12x')||'null');if(x){
- X.focus=(Array.isArray(x.focus)?x.focus:[]).filter((c,n,a)=>chOf(c)&&a.indexOf(c)===n);
- X.log=x.log&&typeof x.log==='object'?x.log:{};X.only=!!x.only}}catch(e){}
-const saveX=()=>{try{localStorage.setItem('c12x',JSON.stringify(X))}catch(e){}};
+const saveX=()=>{setLS(lsk('c12x'),JSON.stringify(X));touch()};
 function logDay(k,on){const d=ds(new Date());let a=X.log[d]||[];
  if(on){if(!a.includes(k))a.push(k)}else a=a.filter(x=>x!==k);
  if(a.length)X.log[d]=a;else delete X.log[d];
@@ -393,7 +730,9 @@ function chLi(s,i,pr,home){
 function tracker(){
  const pr=state.progress,f=fresh;fresh=false;
  const tabs=[['home','Home'],...SUBJ.map(s=>[s.id,s.name])];
- const nm=who||'You';
+ const nm=dispName();
+ const menu=acctOpen?`<div class="amenu card" role="menu">${sess?`<div class="am-id"><b>${esc(nm)}</b><span>${esc(sess.email)}</span></div><p class="am-st ${syncState()}" data-syncstat>${syncLabel()}</p><button class="am-b" data-sync role="menuitem">Sync now</button><button class="am-b dn" data-logout role="menuitem">Log out</button>`:`<div class="am-id"><b>Guest</b><span>Progress is saved in this browser only</span></div><button class="am-b p" data-login role="menuitem">Log in / Sign up</button>`}</div>`:'';
+ const gbar=sess?'':`<div class="gbar" role="note">${WARN}<span>Guest mode: your progress is saved in this browser only.</span><button data-login>Sign up to keep it safe</button></div>`;
  const acc=id=>id==='home'?'':'a-'+id;
  let body='';
  if(view==='home'){const o=overall(pr),sk=streak(),live=(X.log[ds(new Date())]||[]).length>0,dl=daysLeft();
@@ -413,14 +752,14 @@ function tracker(){
   ${fi.length?`<ul class="focl">${fi.map(([s,i])=>chLi(s,i,pr,true)).join('')}</ul>`:pickOpen?'':`<div class="card empty">${STAR}<p style="margin:0">Choose the chapters you want to focus on today.<br><span>Use “Choose chapters” above, or tap the star beside any chapter in a subject.</span></p></div>`}
   <div class="sechead"><p class="label">Subjects</p></div>
   <div class="cards">${SUBJ.map(s=>{const t=stats(s,pr);return `<button class="card sub a-${s.id}" data-go="${s.id}"><div class="sub-top"><span class="label">${s.no}</span><span class="arr" aria-hidden="true">→</span></div><h2>${s.name}</h2><div class="sub-main"><div class="meta"><b>${t.cd}</b> / ${t.n} chapters<br><b>${fmtM(t.mg)}</b> / ${t.mk} marks</div>${ring(t.pct,88,8,'h-'+s.id,'',`<div class="rnum">${t.pct}<small>%</small></div>`)}</div></button>`}).join('')}</div>
-  <p class="label syncl ${mode==='sync'?(syncErr?'err':'ok'):'loc'}">${mode==='sync'?(syncErr?'Couldn’t sync · saved on this device':'Private to your account · synced across devices'):'Saved in this browser only'}</p>`}
+  <p class="label syncl ${syncState()}" data-syncl>${syncLabel()}</p>`}
  else{const s=SUBJ.find(x=>x.id===view),t=stats(s,pr),left=s.ch.length-t.cd;
   body=`<section class="shead card"><span class="chip-no">${s.no}</span><h1 class="nm">${s.name}</h1>
   <div class="shead-stats"><h1 class="big">${t.pct}<span class="pc">%</span></h1><div class="hstats"><div class="hs"><b>${t.cd}<small>/ ${t.n}</small></b><em>Chapters</em></div><div class="hs"><b>${fmtM(t.mg)}<small>/ ${t.mk}</small></b><em>Marks</em></div><div class="hs"><b>${t.done}<small>/ ${t.total}</small></b><em>Tasks</em></div><div class="hs"><b>${t.rev}<small>/ ${t.n}</small></b><em>Revised</em></div></div></div>${bar(t.pct,'lg','hd-'+s.id)}<p class="wnote wn2">Progress is weighted by CBSE board-exam marks, so bigger chapters move the bar more. Revision is tracked separately and doesn’t count toward it.</p></section>
   <details class="card dt"><summary class="label">View subject progress</summary><div class="dbody">${s.tasks.map(k=>{const q=t.perP[k[0]];return `<div class="drow"><div class="dhead"><span>${k[1]}</span><span>${q}% · ${t.per[k[0]]}/${t.n}</span></div>${bar(q,'','dt-'+s.id+'-'+k[0])}</div>`}).join('')}</div></details>
   <div class="toolbar"><span class="tcount"><b>${left}</b> of ${s.ch.length} chapters left</span><button class="tog" role="switch" aria-checked="${X.only}" data-only><span class="sw"></span>Show incomplete only</button></div>
   <ul class="${X.only?'only':''} ${left===0?'alldone':''}">${s.ch.map((c,i)=>chLi(s,i,pr,false)).join('')}</ul><div class="card allclear">All ${s.ch.length} chapters complete. Nicely done.</div>`}
- app.innerHTML=`<div class="top"><nav class="nav">${tabs.map(t=>`<button class="label ${acc(t[0])} ${view===t[0]?'on':''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>${view==='home'?'<span></span>':'<span class="clk" data-clock></span>'}<span class="who"><span>${esc(nm[0]).toUpperCase()}</span>${esc(nm)}</span></div><div class="page ${acc(view)} ${f?'in':''}">${body}</div>
+ app.innerHTML=`<div class="top"><nav class="nav">${tabs.map(t=>`<button class="label ${acc(t[0])} ${view===t[0]?'on':''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>${view==='home'?'<span></span>':'<span class="clk" data-clock></span>'}<div class="acctw"><button class="who acct" data-acct aria-haspopup="menu" aria-expanded="${acctOpen}"><span>${esc(nm[0]).toUpperCase()}</span>${esc(nm)}</button>${menu}</div></div>${gbar}<div class="page ${acc(view)} ${f?'in':''}">${body}</div>
  <nav class="tabs">${tabs.map(t=>`<button class="${acc(t[0])} ${view===t[0]?'on':''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>`;
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;fresh=true;scrollTo(0,0);render()});
  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,y=scrollY,np={...state.progress},[sid,ci]=k.split('_'),sj=SUBJ.find(x=>x.id===sid);
@@ -441,6 +780,10 @@ function tracker(){
  app.querySelectorAll('[data-pkclear]').forEach(b=>b.onclick=()=>{const y=scrollY;X.focus=[];saveX();render();scrollTo(0,y)});
  const ob=app.querySelector('[data-only]');
  if(ob)ob.onclick=()=>{X.only=!X.only;saveX();ob.setAttribute('aria-checked',X.only);const u=app.querySelector('.page ul');if(u)u.classList.toggle('only',X.only)};
+ const ac=app.querySelector('[data-acct]');if(ac)ac.onclick=()=>{acctOpen=!acctOpen;const y=scrollY;render();scrollTo(0,y)};
+ app.querySelectorAll('[data-login]').forEach(b=>b.onclick=()=>{acctOpen=false;authBack=true;authTab='login';authErr=authInfo='';screen='auth';drawDock();scrollTo(0,0);render()});
+ app.querySelectorAll('[data-logout]').forEach(b=>b.onclick=logout);
+ app.querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>{needPull=true;syncCycle()});
  const bs=[...app.querySelectorAll('[data-bk]')];void app.offsetWidth;
  bs.forEach(i=>{const w=+i.dataset.w;if(i.dataset.c){i.style.strokeDashoffset=(+i.dataset.c)*(1-w/100);i.style.opacity=w>0?1:0}else i.style.width=w+'%';LW[i.dataset.bk]=w});
  tickClock();showQuote();
@@ -448,8 +791,7 @@ function tracker(){
 
 // ---- extras: preferences, flip clock, quotes ----
 let P={h24:false,quotes:true};
-try{Object.assign(P,JSON.parse(localStorage.getItem('c12prefs')||'{}'))}catch(e){}
-const savePrefs=()=>{try{localStorage.setItem('c12prefs',JSON.stringify(P))}catch(e){}};
+const savePrefs=()=>{setLS(lsk('c12prefs'),JSON.stringify(P));touch()};
 
 const FD='<div class="fd"><div class="h t"><b></b></div><div class="h u"><b></b></div><div class="h ft"><b></b></div><div class="h fb"><b></b></div></div>';
 function setDigit(d,v){const o=d.dataset.v;if(o===v)return;d.dataset.v=v;const q=c=>d.querySelector(c+' b');
@@ -476,6 +818,7 @@ setInterval(()=>{qi=(qi+1)%Q.length;const e=document.getElementById('quote');if(
 const dock=document.getElementById('dock');let panelOpen=false,panelFresh=false;
 const chips=(items,cur,a)=>items.map(([k,n])=>`<button class="chip ${cur===k?'on':''}" data-${a}="${k}">${n}</button>`).join('');
 function drawDock(){
+ if(screen!=='tracker'){dock.innerHTML='';return}
  const pf=panelFresh;panelFresh=false;
  dock.innerHTML=(panelOpen?`<div class="card panel ${pf?'enter':''}"><p class="label">Clock</p><div class="chips">${chips([['12','12h'],['24','24h']],P.h24?'24':'12','h')}</div>
  <p class="label">Quotes</p><div class="chips"><button class="chip ${P.quotes?'on':''}" data-q="1">${P.quotes?'On':'Off'}</button></div></div>`:'')
@@ -488,5 +831,5 @@ dock.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
 drawDock();
 
 document.getElementById('sig').innerHTML=[...'ARNAV TIWARI'].map((c,i)=>c===' '?'<span class="sp"></span>':`<span style="animation-delay:${(i*.18).toFixed(2)}s" aria-hidden="true">${c}</span>`).join('');
-init();
+boot();
 </script></body></html>
