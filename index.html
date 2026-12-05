@@ -525,8 +525,9 @@ html.lite .page.in{animation-duration:.3s}
 .tabs{grid-template-columns:repeat(6,1fr)}
 @media(max-width:479px){.tf{display:none}.tsh{display:inline}}
 @media(max-width:559px){.tf{display:none}.tsh{display:inline}}
-@media(max-width:940px){.nav{gap:1px}.nav button{padding:9px 6px;letter-spacing:.09em}.nav button.rmn{letter-spacing:.01em;font-size:12px}}
-.wn{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.nav{gap:1px}.nav button{padding:9px 8px;letter-spacing:.08em}.nav button.rmn{letter-spacing:.01em;font-size:12px;padding:9px 10px}
+@media(min-width:641px) and (max-width:800px){.nav{display:none}.tabs{display:grid}.fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))}.panel{bottom:calc(138px + env(safe-area-inset-bottom,0px))}.sig{bottom:calc(72px + env(safe-area-inset-bottom,0px));left:16px}.rm-bar{bottom:calc(82px + env(safe-area-inset-bottom,0px))}#rmbar{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.onauth .sig{display:none}}
+.wn{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .rm-wrap{max-width:860px;margin:0 auto}
 .rm-hero{position:relative;overflow:hidden;padding:36px 34px 30px;border-radius:28px;text-align:center}
 .rm-hero::before{content:"";position:absolute;left:50%;top:-140px;width:520px;height:340px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,126,154,.22),transparent);pointer-events:none}
@@ -1207,7 +1208,7 @@ function rosterIds(except){const now=Date.now(),a=[RM.me.id,...RM.peers.keys()];
 function startDir(code){return new Promise((res,rej)=>{const p=new Peer('c12r-'+code,peerOpts());let ready=false;
  p.on('open',()=>{ready=true;RM.dirPeer=p;res()});
  p.on('error',e=>{if(!ready)rej(e)});
- p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+ p.on('disconnected',()=>{if(p._bye||p.destroyed)return;try{p.reconnect()}catch(e){}});
  p.on('connection',c=>c.on('data',m=>{if(!m||m.t!=='join'||typeof m.id!=='string')return;
   const ids=rosterIds(m.id);
   if(ids.length>=ROOM_CFG.max)c.send({t:'roster',full:true});else{c.send({t:'roster',ids});RM.pending.set(m.id,Date.now())}}))})}
@@ -1220,11 +1221,11 @@ function openMe(code){return new Promise((res,rej)=>{const id='c12p-'+code+'-'+A
  p.on('error',e=>{if(!ready)rej(e);else if(e.type==='peer-unavailable'){const m=/(c12p-[\w-]+)/.exec(e.message||'');if(m)dropPeer(m[1])}});
  p.on('connection',c=>bindData(getRec(c.peer),c));
  p.on('call',call=>{const r=getRec(call.peer);call.answer(outStream());bindCall(r,call)});
- p.on('disconnected',()=>{try{p.reconnect()}catch(e){}})})}
+ p.on('disconnected',()=>{if(p._bye||p.destroyed)return;try{p.reconnect()}catch(e){}})})}
 function rmReset(){clearTimeout(RM.noteT);RM.peers.forEach((r,id)=>{try{r.conn&&r.conn.close()}catch(e){}try{r.call&&r.call.close()}catch(e){}if(r.aud){r.aud.srcObject=null;r.aud.remove()}});
  RM.peers.clear();RM.pending.clear();RM.tiles.clear();
  [RM.micT,RM.camT,RM.scrT].forEach(t=>t&&t.stop());[RM.aSil,RM.vBlank].forEach(t=>t&&t.stop&&t.stop());
- try{RM.ac&&RM.ac.close()}catch(e){}try{RM.me&&RM.me.destroy()}catch(e){}try{RM.dirPeer&&RM.dirPeer.destroy()}catch(e){}
+ try{RM.ac&&RM.ac.close()}catch(e){}[RM.me,RM.dirPeer].forEach(p=>{if(p){p._bye=true;try{p.destroy()}catch(e){}}})
  Object.assign(RM,{st:'idle',code:'',me:null,peer:null,dirPeer:null,dirHolder:null,mic:false,cam:false,scr:false,deaf:false,micT:null,camT:null,scrT:null,aSil:null,vBlank:null,ac:null,prev:null,needTap:false,copied:false})}
 function rmLeave(quiet){if(RM.st==='in')bcast({t:'bye'});rmReset();if(!quiet){RM.msg='';rmRender()}}
 async function rmStart(mode){
