@@ -1,4 +1,28 @@
 <!doctype html>
+<!-- /* Live Study Room – private create/join + A/V controls */ -->
+<!--
+=====================================================================================
+ LIVE STUDY ROOM — SETUP  (works out of the box; nothing to sign up for)
+=====================================================================================
+ How it works: private peer-to-peer video rooms (WebRTC). Camera, mic and screen go straight
+ between the people in the room. The free PeerJS cloud server is used only for the first
+ "handshake". Why not Daily.co / LiveKit? Both require a secret API key or a server that mints
+ tokens; a key pasted into a static GitHub Pages file is public to everyone who views the source
+ (Daily's own docs: "Never use the API key in client-side browser code"). This design has no secret.
+
+ 1) NOTHING TO CONFIGURE for normal use. GitHub Pages is https, which camera/mic require.
+    No domain allow-list is needed. Room links look like  https://YOU.github.io/REPO/#room=ABCD2345
+ 2) PRIVACY: a room exists only while someone is inside it. The 8-character code (40 bits) is the
+    only key; there is no lobby or room list. Everyone with the link can join (max 6 people).
+ 3) OPTIONAL - strict school/office networks (rare): add a free TURN relay. Create a free account at
+    metered.ca (Open Relay) or similar, then add its server to  ROOM_CFG.ice  in the script:
+    {urls:'turn:YOUR-HOST:443',username:'YOUR-USER',credential:'YOUR-SECRET'}
+ 4) OPTIONAL - own signalling server (if the free PeerJS cloud is ever slow/down): run  npx peerjs --port 9000
+    on any host and set  ROOM_CFG.peer = {host:'your.host',port:443,path:'/',secure:true}.
+ 5) Screen sharing works on desktop browsers; phones can join, hear, talk and use the camera but
+    browsers on phones do not offer screen sharing.
+=====================================================================================
+-->
 <!-- /* English subject + centred flip clock with seconds */ -->
 <!--
 =====================================================================================
@@ -491,6 +515,100 @@ html.lite .bar i{box-shadow:none}
 html.lite .wrap{text-shadow:0 1px 3px rgba(0,0,0,.6)}
 html.lite .sig span{animation:none;opacity:.7}
 html.lite .page.in{animation-duration:.3s}
+/* ===== Live Study Room (its own look: soft rose accent, rounder, lighter type) ===== */
+.a-room{--a:#FF7E9A;--a2:#E8506F;--ag:255,126,154}
+.nav button.rmn,.tabs button.rmn{text-transform:none}
+.nav button.rmn{display:inline-flex;align-items:center;gap:7px;letter-spacing:.02em;font-size:12.5px;font-weight:600}
+.rmn::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#FF7E9A;box-shadow:0 0 8px rgba(255,126,154,.7);margin-right:2px}
+.tabs button.rmn::before{display:none}
+.rmn.live::before{box-shadow:0 0 0 3px rgba(255,126,154,.28),0 0 10px rgba(255,126,154,.9)}
+.tabs{grid-template-columns:repeat(6,1fr)}
+@media(max-width:479px){.tf{display:none}.tsh{display:inline}}
+@media(max-width:559px){.tf{display:none}.tsh{display:inline}}
+@media(max-width:940px){.nav{gap:1px}.nav button{padding:9px 6px;letter-spacing:.09em}.nav button.rmn{letter-spacing:.01em;font-size:12px}}
+.wn{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rm-wrap{max-width:860px;margin:0 auto}
+.rm-hero{position:relative;overflow:hidden;padding:36px 34px 30px;border-radius:28px;text-align:center}
+.rm-hero::before{content:"";position:absolute;left:50%;top:-140px;width:520px;height:340px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,126,154,.22),transparent);pointer-events:none}
+.rm-hero::after{content:"";position:absolute;right:-70px;bottom:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,190,.12),transparent);pointer-events:none}
+.rm-hero>*{position:relative}
+.rm-kick{display:inline-flex;align-items:center;gap:10px;color:var(--a);letter-spacing:.14em;font-weight:600}
+.rm-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 10px rgba(var(--ag),.7)}
+.rm-dot.live{box-shadow:0 0 0 3px rgba(var(--ag),.25),0 0 12px rgba(var(--ag),.9)}
+.rm-title{font-size:clamp(30px,6.4vw,48px);line-height:1.08;font-weight:600;letter-spacing:-.01em;margin:18px 0 14px;background:linear-gradient(180deg,#fff 30%,#FFC4D0);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.rm-lead{max-width:46ch;margin:0 auto 26px;font-size:15px;line-height:1.65;font-weight:500;color:rgba(245,246,248,.74)}
+.rm-nf{display:block;max-width:360px;margin:0 auto 18px;text-align:left}
+.rm-nf>span{display:block;margin:0 0 7px 18px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.rm-in{border-radius:99px;padding:0 20px}
+.rm-in:focus{border-color:rgba(255,126,154,.75);box-shadow:0 0 0 3px rgba(255,126,154,.16)}
+.rm-acts{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px;margin:0 auto}
+.rm-big{display:block;padding:22px 16px;border-radius:24px;text-align:center;border:1px solid rgba(var(--ag),.32);background:rgba(var(--ag),.07);transition:transform .25s var(--ease),background .25s,border-color .25s,box-shadow .25s}
+.rm-big b{display:block;font-size:18px;font-weight:700;letter-spacing:-.005em}
+.rm-big small{display:block;margin-top:6px;font-size:12.5px;font-weight:500;opacity:.72}
+@media(hover:hover){.rm-big:hover{transform:translateY(-3px);border-color:rgba(var(--ag),.6);background:rgba(var(--ag),.13)}}
+.rm-big:active{transform:scale(.98)}
+.rm-big.on{border-color:rgba(var(--ag),.7);background:rgba(var(--ag),.16)}
+.rm-big.p{background:linear-gradient(135deg,var(--a),var(--a2));border-color:transparent;color:#2a0b14;box-shadow:0 14px 32px -12px rgba(var(--ag),.75)}
+.rm-big.p small{opacity:.8}
+@media(hover:hover){.rm-big.p:hover{box-shadow:0 18px 38px -12px rgba(var(--ag),.9);background:linear-gradient(135deg,#FF8FA8,#EE5C79)}}
+.rm-join{display:flex;gap:10px;max-width:560px;margin:14px auto 0}
+.rm-join .in{flex:1;min-width:0}
+.rm-join .btn{flex:none;border-radius:99px;padding:0 26px;background:var(--a);border-color:var(--a);color:#2a0b14}
+.rm-hero .aerr{max-width:560px;margin:16px auto 0;text-align:left}
+.rm-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}
+.rm-facts span{padding:6px 13px;border-radius:99px;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.rm-load{display:grid;place-content:center;justify-items:center;gap:18px;min-height:240px;border-radius:28px}
+.rm-load .spin{border-top-color:var(--a)}
+.rm-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px}
+.rm-code{margin:8px 0 0;font-size:30px;font-weight:600;letter-spacing:.16em;font-variant-numeric:tabular-nums;color:#FFE1E7}
+.rm-ha{display:flex;align-items:center;gap:12px}
+.rm-count{padding:8px 14px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--mute);border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.rm-copy{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:700;color:#FFD6DF;background:rgba(var(--ag),.14);border:1px solid rgba(var(--ag),.4);transition:background .25s,transform .15s}
+.rm-copy svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rm-copy:hover{background:rgba(var(--ag),.24)}.rm-copy:active{transform:scale(.96)}.rm-copy.ok{background:rgba(56,217,169,.16);border-color:rgba(56,217,169,.45);color:#9CF0D6}
+.rm-invite{margin:0 0 16px;padding:14px 18px;border-radius:20px;background:rgba(var(--ag),.07);border:1px dashed rgba(var(--ag),.42)}
+.rm-invite p{margin:0 0 8px;font-size:13.5px;font-weight:500;color:rgba(245,246,248,.8)}
+.rm-invite code{display:block;font-family:inherit;font-size:12.5px;font-weight:600;color:#FFD6DF;word-break:break-all;user-select:all}
+.rm-note{margin:0 0 14px;padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.5;color:#FFD9A6;background:rgba(255,180,84,.09);border:1px solid rgba(255,180,84,.26)}
+.rm-tap{text-align:center;font-size:12.5px;font-weight:600;color:#FFD9A6;margin:12px 0 0}
+.rm-stage{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start}
+.rm-stage[data-n="1"]{grid-template-columns:minmax(0,640px);justify-content:center}
+.rm-stage.sharing .rm-tile.scr{grid-column:1/-1}
+.rm-tile{position:relative;overflow:hidden;min-height:150px;aspect-ratio:16/9;border-radius:24px;background:linear-gradient(160deg,#1b1c24,#14151b);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -16px rgba(0,0,0,.7)}
+.rm-tile.me{border-color:rgba(var(--ag),.3)}
+.rm-tile video{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;background:#0b0b0f}
+.rm-tile.vid video{opacity:1}
+.rm-tile.scr video{object-fit:contain;background:#000}
+.rm-tile.mirror video{transform:scaleX(-1)}
+.rm-av{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center}
+.rm-av span{width:25%;min-width:56px;max-width:96px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:600;color:#2a0b14;background:linear-gradient(135deg,#FFB3C1,#FF7E9A);box-shadow:0 10px 30px -10px rgba(255,126,154,.7)}
+.rm-tile.vid .rm-av{display:none}
+.rm-nm{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 20px);padding:5px 11px;border-radius:99px;background:rgba(10,10,14,.64);font-size:12px;font-weight:600;text-shadow:none}
+.rm-nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rm-mi{display:none}.rm-tile.muted .rm-mi{display:inline-flex}
+.rm-mi svg{width:13px;height:13px;fill:none;stroke:#FF8FA6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rm-nm em{display:none;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#FF8FA6}
+.rm-tile.scr .rm-nm em{display:inline}
+.rm-bar{position:sticky;bottom:20px;z-index:12;display:flex;justify-content:center;gap:6px;margin:22px auto 0;padding:9px 12px;border-radius:99px;width:fit-content;max-width:100%;background:rgba(18,19,25,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px -14px rgba(0,0,0,.8)}
+.rmc{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:56px;padding:4px 5px;border-radius:16px;font-size:10.5px;font-weight:600;color:var(--mute);transition:color .2s,transform .15s}
+.rmc i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid var(--line);transition:background .25s,border-color .25s,color .25s}
+.rmc svg,.rmb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rmc:active{transform:scale(.94)}
+@media(hover:hover){.rmc:hover i{background:rgba(255,255,255,.13)}}
+.rmc.on{color:#FFD6DF}.rmc.on i{background:rgba(var(--ag),.2);border-color:rgba(var(--ag),.5);color:#FFD6DF}
+.rmc.off i{color:#FF9AAE;background:rgba(255,99,120,.1);border-color:rgba(255,99,120,.25)}
+.rmc.warn{color:#FFC067}.rmc.warn i{background:rgba(255,180,84,.18);border-color:rgba(255,180,84,.45);color:#FFC067}
+.rmc.leave{color:#FFB1BF}.rmc.leave i{background:linear-gradient(135deg,#FF6B81,#E0344F);border:0;color:#fff}
+.rmc:disabled{opacity:.4;cursor:not-allowed}
+#rmbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:6px;padding:6px;border-radius:99px;background:rgba(20,21,28,.94);border:1px solid rgba(255,126,154,.38);box-shadow:0 14px 34px -10px rgba(0,0,0,.85);text-shadow:none}
+.rmb-open{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 12px;border-radius:99px;font-size:12.5px;font-weight:700}
+.rmb-open em{font-style:normal;padding:2px 8px;border-radius:99px;font-size:11px;color:var(--mute);background:rgba(255,255,255,.08)}
+.rmb{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);color:#FFD6DF}
+.rmb svg{width:18px;height:18px}.rmb.off{color:#FF9AAE}.rmb.leave{background:linear-gradient(135deg,#FF6B81,#E0344F);color:#fff}
+.a-invite{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:rgba(255,126,154,.1);border:1px solid rgba(255,126,154,.32);color:#FFC9D5;font-size:13px;line-height:1.55}
+@media(max-width:640px){.rm-bar{bottom:calc(82px + env(safe-area-inset-bottom,0px))}#rmbar{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.rm-hero{padding:28px 18px 24px}.rm-acts{grid-template-columns:1fr}.rm-code{font-size:24px}.rmc{min-width:50px}.rmc i{width:44px;height:44px}.rm-join{flex-direction:column}.rm-join .btn{padding:14px 0}}
+html.lite .rm-bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(18,19,25,.96)}
+
 /* ===== English subject + centred minimal flip clock ===== */
 .chl{display:block}
 .grp .grph{display:flex;align-items:center;gap:12px;margin:30px 0 0;color:var(--a);font-weight:700}
@@ -533,7 +651,7 @@ const SUBJ=[
 // English Core (301): Flamingo + Vistas. "groups" = [label, index of its first chapter] -> section headers on the subject page
 {id:'eng',no:'.04',name:'English',tasks:ENG,groups:[['Flamingo · Prose',0],['Flamingo · Poetry',8],['Vistas',13]],ch:['The Last Lesson','Lost Spring','Deep Water','The Rattrap','Indigo','Poets and Pancakes','The Interview','Going Places','My Mother at Sixty-Six','Keeping Quiet','A Thing of Beauty','A Roadside Stand','Aunt Jennifer’s Tigers','The Third Level','The Tiger King','Journey to the End of the Earth','The Enemy','On the Face of It','Memories of Childhood']}];
 const TOTAL_CH=SUBJ.reduce((a,x)=>a+x.ch.length,0);
-const SHORT={chem:'Chem',math:'Maths'};   // bottom-tab labels on narrow phones
+const SHORT={chem:'Chem',math:'Maths',room:'Room'},TABF={room:'Study Room'};   // bottom-tab labels on narrow phones
 const K=(s,i,t)=>s+'_'+i+'_'+t;
 // Board-exam marks per chapter (index = chapter order below). Progress % is weighted by these.
 // CBSE publishes marks per UNIT (Physics 70, Chemistry 70, Maths 80). Chapter numbers inside a unit follow published blueprints where they exist, otherwise an estimate — edit any number and everything recalculates.
@@ -683,7 +801,7 @@ async function syncCycle(){
  if(isDirty()&&!syncErr)schedulePush()}
 
 // ---- entering / leaving the tracker ----
-function showTracker(){sess?pollOn():pollOff();screen='tracker';view='home';fresh=true;acctOpen=false;jump(0);drawDock();render()}
+function showTracker(){sess?pollOn():pollOff();screen='tracker';view=pendingRoom?'room':'home';if(pendingRoom){RM.codeIn=pendingRoom;RM.joinOpen=true;pendingRoom=''}fresh=true;acctOpen=false;jump(0);drawDock();render()}
 function enterGuest(){setLS('c12entry','guest');sess=null;NS='';loadLocalAll();showTracker()}
 async function enterAccount(){
  NS='_'+sess.uid;loadLocalAll();
@@ -739,6 +857,7 @@ function authView(){
  <section class="card a-card">
   ${authBack?'<button class="a-back" data-back>← Back to tracker</button>':''}
   <div class="seg" role="tablist"><button role="tab" aria-selected="${!su}" class="${su?'':'on'}" data-tab="login">Log in</button><button role="tab" aria-selected="${su}" class="${su?'on':''}" data-tab="signup">Sign up</button></div>
+  ${pendingRoom?'<div class="a-invite"><b>You’ve been invited to a study room.</b> Continue as guest to join. No account needed.</div>':''}
   <h2 class="a-h">${su?'Create your account':'Welcome back'}</h2>
   <p class="a-p">${su?'Save your progress to the cloud and use it anywhere.':'Log in to restore your progress.'}</p>
   ${cfg?'':'<div class="a-note"><b>Accounts aren’t set up yet.</b> Add your Firebase keys in this file (setup steps are at the top) to turn on login. Guest mode works right now.</div>'}
@@ -787,6 +906,7 @@ function loadView(){app.innerHTML='<div class="a-load"><div class="spin"></div><
 function jump(y){try{window.scrollTo({top:y,left:0,behavior:'instant'});return}catch(e){}
  const e=document.documentElement,p=e.style.scrollBehavior;e.style.scrollBehavior='auto';void getComputedStyle(e).scrollBehavior;window.scrollTo(0,y);e.style.scrollBehavior=p}
 function boot(){
+ pendingRoom=parseRoom(location.hash);
  const a=jget('c12auth');
  if(a&&a.uid&&a.refresh&&cloudOn()){sess={uid:a.uid,email:a.email||'',name:a.name||'',refresh:a.refresh,idToken:null,exp:0};NS='_'+a.uid;resume();return}
  if(getLS('c12entry')==='guest'){enterGuest();return}
@@ -801,7 +921,8 @@ let renderSig='',clockEls=null;
 let view='home',fresh=true,justK=null,justOffK=null,justFull=null,justS=null;
 const app=document.getElementById('app');
 function render(){document.body.classList.toggle('onauth',screen!=='tracker');
- if(screen==='tracker')tracker();else{renderSig='';clockEls=null;screen==='auth'?authView():loadView()}}
+ if(screen==='tracker')tracker();else{renderSig='';clockEls=null;screen==='auth'?authView():loadView()}
+ rmBar()}
 // ---- fast re-render: patch the live DOM instead of rebuilding it (cards, layers and animations stay alive) ----
 const tpl=document.createElement('template');
 const keyOf=n=>n.nodeType===1?n.getAttribute('data-key'):null;
@@ -861,7 +982,7 @@ function chLi(s,i,pr,home){
  return `<li data-key="${cid}" class="card a-${s.id} ${full?'full':some?'part':''} ${justFull===cid?'celebrate':''}"><div class="ch"><span class="cno">${String(i+1).padStart(2,'0')}</span><span class="cn">${s.ch[i]}</span>${home?`<span class="stag">${s.name}</span>`:''}<span class="wt ${tr}" title="${mk} board marks">${tr==='h'?'High · ':tr==='m'?'Medium · ':''}${mk} mark${mk===1?'':'s'}</span><button class="star ${pin?'on':''} ${justS===cid?'just':''}" data-star="${cid}" aria-pressed="${pin}" aria-label="${pin?'Unpin from':'Pin to'} Today’s Focus">${STAR}</button></div><div class="tasks">${s.tasks.map((k,ti)=>{const key=ks[ti],on=!!pr[key];return `<button class="chk ${on?'on':''} ${on&&justK===key?'just':''} ${!on&&justOffK===key?'offp':''}" data-k="${key}" aria-pressed="${on}"><i><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i>${k[1]}</button>`}).join('')}</div></li>`}
 function tracker(){
  const pr=state.progress,f=fresh;fresh=false;
- const tabs=[['home','Home'],...SUBJ.map(s=>[s.id,s.name])];
+ const tabs=[['home','Home'],...SUBJ.map(s=>[s.id,s.name]),['room','Live Study Room']];
  const nm=dispName();
  const menu=acctOpen?`<div class="amenu card" role="menu">${sess?`<div class="am-id"><b>${esc(nm)}</b><span>${esc(sess.email)}</span></div><p class="am-st ${syncState()}" data-syncstat>${syncLabel()}</p><button class="am-b" data-sync role="menuitem">Sync now</button><button class="am-b dn" data-logout role="menuitem">Log out</button>`:`<div class="am-id"><b>Guest</b><span>Progress is saved in this browser only</span></div><button class="am-b p" data-login role="menuitem">Log in / Sign up</button>`}</div>`:'';
  const gbar=sess?'':`<div class="gbar" role="note">${WARN}<span>Guest mode: your progress is saved in this browser only.</span><button data-login>Sign up to keep it safe</button></div>`;
@@ -885,6 +1006,7 @@ function tracker(){
   <div class="sechead"><p class="label">Subjects</p></div>
   <div class="cards">${SUBJ.map(s=>{const t=stats(s,pr);return `<button data-key="${s.id}" class="card sub a-${s.id}" data-go="${s.id}"><div class="sub-top"><span class="label">${s.no}</span><span class="arr" aria-hidden="true">→</span></div><h2>${s.name}</h2><div class="sub-main"><div class="meta"><b>${t.cd}</b> / ${t.n} chapters<br><b>${fmtM(t.mg)}</b> / ${t.mk} marks</div>${ring(t.pct,88,8,'h-'+s.id,'',`<div class="rnum">${t.pct}<small>%</small></div>`)}</div></button>`}).join('')}</div>
   <p class="label syncl ${syncState()}" data-syncl>${syncLabel()}</p>`}
+ else if(view==='room'){body=roomView()}
  else{const s=SUBJ.find(x=>x.id===view),t=stats(s,pr),left=s.ch.length-t.cd,hasRev=s.tasks.some(k=>k[0]==='rev');
   const lst=s.groups?s.groups.map((g,gi)=>{const a=g[1],b=gi+1<s.groups.length?s.groups[gi+1][1]:s.ch.length,idx=[];for(let i=a;i<b;i++)idx.push(i);
    const dn=idx.filter(i=>chDone(s,i,pr)).length,cel=!!justFull&&idx.some(i=>justFull===s.id+'_'+i);
@@ -895,18 +1017,19 @@ function tracker(){
   <details class="card dt"><summary class="label">View subject progress</summary><div class="dbody">${s.tasks.map(k=>{const q=t.perP[k[0]];return `<div class="drow"><div class="dhead"><span>${k[1]}</span><span>${q}% · ${t.per[k[0]]}/${t.n}</span></div>${bar(q,'','dt-'+s.id+'-'+k[0])}</div>`}).join('')}</div></details>
   <div class="toolbar"><span class="tcount"><b>${left}</b> of ${s.ch.length} chapters left</span><button class="tog" role="switch" aria-checked="${X.only}" data-only><span class="sw"></span>Show incomplete only</button></div>
   <div class="chl ${X.only?'only':''} ${left===0?'alldone':''}">${lst}</div><div class="card allclear">All ${s.ch.length} chapters complete. Nicely done.</div>`}
- const html=`<div class="top"><nav class="nav">${tabs.map(t=>`<button class="label ${acc(t[0])} ${view===t[0]?'on':''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>${view==='home'?'<span></span>':'<span class="clk" data-clock data-keep></span>'}<div class="acctw"><button class="who acct" data-acct aria-haspopup="menu" aria-expanded="${acctOpen}"><span>${esc(nm[0]).toUpperCase()}</span>${esc(nm)}</button>${menu}</div></div>${gbar}<div class="page ${acc(view)} ${f?'in':''}">${body}</div>
- <nav class="tabs">${tabs.map(t=>`<button class="${acc(t[0])} ${view===t[0]?'on':''}" data-go="${t[0]}"><span class="tf">${t[1]}</span><span class="tsh">${SHORT[t[0]]||t[1]}</span></button>`).join('')}</nav>`;
+ const html=`<div class="top"><nav class="nav">${tabs.map(t=>`<button class="label ${acc(t[0])} ${view===t[0]?'on':''} ${t[0]==='room'?'rmn '+(RM.st==='in'?'live':''):''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>${view==='home'?'<span></span>':'<span class="clk" data-clock data-keep></span>'}<div class="acctw"><button class="who acct" data-acct aria-haspopup="menu" aria-expanded="${acctOpen}"><span>${esc(nm[0]).toUpperCase()}</span><b class="wn">${esc(nm)}</b></button>${menu}</div></div>${gbar}<div class="page ${acc(view)} ${f?'in':''}">${body}</div>
+ <nav class="tabs">${tabs.map(t=>`<button class="${acc(t[0])} ${view===t[0]?'on':''} ${t[0]==='room'?'rmn '+(RM.st==='in'?'live':''):''}" data-go="${t[0]}"><span class="tf">${TABF[t[0]]||t[1]}</span><span class="tsh">${SHORT[t[0]]||t[1]}</span></button>`).join('')}</nav>`;
  const sig='t:'+view,full=f||renderSig!==sig||!app.firstElementChild;
  if(full){app.innerHTML=html;renderSig=sig;clockEls=null;void app.offsetWidth}else morph(app,html);
  const bs=app.querySelectorAll('[data-bk]');
  for(let n=0;n<bs.length;n++){const i=bs[n],w=+i.dataset.w;if(i.dataset.c){i.style.strokeDashoffset=(+i.dataset.c)*(1-w/100);i.style.opacity=w>0?1:0}else i.style.width=w+'%';LW[i.dataset.bk]=w}
  if(full){tickClock();showQuote()}
+ if(view==='room')syncTiles();
 }
 // one delegated click handler for the whole tracker (nodes are patched in place, so no per-render listeners)
 app.addEventListener('click',e=>{
  if(screen!=='tracker')return;
- const t=e.target.closest('[data-go],[data-k],[data-star],[data-pktoggle],[data-pick],[data-pkclear],[data-only],[data-acct],[data-login],[data-logout],[data-sync]');
+ const t=e.target.closest('[data-go],[data-k],[data-star],[data-pktoggle],[data-pick],[data-pkclear],[data-only],[data-acct],[data-login],[data-logout],[data-sync],[data-r]');
  if(!t)return;const d=t.dataset;
  if('go' in d){view=d.go;fresh=true;jump(0);render()}
  else if('k' in d){const k=d.k,np={...state.progress},[sid,ci]=k.split('_'),sj=SUBJ.find(x=>x.id===sid);
@@ -928,6 +1051,7 @@ app.addEventListener('click',e=>{
  else if('login' in d){acctOpen=false;authBack=true;authTab='login';authErr=authInfo='';screen='auth';drawDock();jump(0);render()}
  else if('logout' in d)logout();
  else if('sync' in d){needPull=true;syncCycle()}
+ else if('r' in d)rmAction(d.r);
 });
 
 // ---- extras: preferences, flip clock, quotes ----
@@ -941,7 +1065,7 @@ function setDigit(d,v){const o=d.dataset.v;if(o===v)return;d.dataset.v=v;
  b.t.textContent=v;b.u.textContent=o;b.ft.textContent=o;b.fb.textContent=v;
  if(d.classList.contains('go')){d.classList.remove('go');void d.offsetWidth}d.classList.add('go');
  clearTimeout(d._t);d._t=setTimeout(()=>{b.u.textContent=v;d.classList.remove('go')},640)}
-let dateKey='',dateStr='';const RM=matchMedia('(prefers-reduced-motion:reduce)');
+let dateKey='',dateStr='';const RMQ=matchMedia('(prefers-reduced-motion:reduce)');
 function tickClock(){if(document.hidden)return;
  const d=new Date();let h=d.getHours(),ap='';const m=String(d.getMinutes()).padStart(2,'0');
  if(!P.h24){ap=h<12?'AM':'PM';h=h%12||12}h=String(h).padStart(2,'0');
@@ -953,7 +1077,7 @@ function tickClock(){if(document.hidden)return;
   if(!e.firstChild){e.innerHTML=`<div class="flip">${FD+FD}<i class="colon">:</i>${FD+FD}<i class="colon">:</i>${FD+FD}<small class="ap"></small></div><div class="label dt"></div>`;
    e._fd=e.querySelectorAll('.fd');e._co=null;e._lo=null;e._ap=e.querySelector('.ap');e._dt=e.querySelector('.dt');e._apv=e._dtv=null}
   const sec=d.getSeconds(),s=h+m+String(sec).padStart(2,'0');
-  if(!RM.matches){const lo=sec%2===1;if(e._lo!==lo){e._lo=lo;(e._co||(e._co=e.querySelectorAll('.colon'))).forEach(x=>x.classList.toggle('lo',lo))}}
+  if(!RMQ.matches){const lo=sec%2===1;if(e._lo!==lo){e._lo=lo;(e._co||(e._co=e.querySelectorAll('.colon'))).forEach(x=>x.classList.toggle('lo',lo))}}
   for(let i=0;i<6;i++)setDigit(e._fd[i],s[i]);
   if(e._apv!==ap){e._apv=ap;e._ap.textContent=ap}
   if(e._dtv!==dateStr){e._dtv=dateStr;e._dt.textContent=dateStr}}}
@@ -982,6 +1106,219 @@ dock.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.datas
 drawDock();
 
 document.getElementById('sig').innerHTML=[...'ARNAV TIWARI'].map((c,i)=>c===' '?'<span class="sp"></span>':`<span style="animation-delay:${(i*.18).toFixed(2)}s" aria-hidden="true">${c}</span>`).join('');
+// ===== Live Study Room: private, peer-to-peer rooms (WebRTC mesh; free PeerJS cloud is used only for the handshake) =====
+// No API key and no account needed. Camera, mic and screen travel directly between the people in the room.
+const ROOM_CFG=Object.assign({
+ peer:{},                                    // {} = free PeerJS cloud. Self-host: {host:'your-peer-server.example',port:443,path:'/',secure:true}
+ ice:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}],   // add a TURN server here for strict school/office networks
+ max:6,                                      // people per room (mesh = everyone sends video to everyone)
+ libs:[{src:'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js',sri:'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'},
+       {src:'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'}]
+},window.C12_ROOM_CFG||{});
+const RALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const genCode=()=>{const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,x=>RALPH[x%32]).join('')};   // 40 bits, unguessable
+const fmtCode=c=>c.slice(0,4)+'-'+c.slice(4);
+function parseRoom(str){str=String(str||'');const m=/room=([A-Za-z0-9-]+)/i.exec(str);const c=(m?m[1]:str).toUpperCase().replace(/[^A-Z0-9]/g,'');
+ return c.length===8&&[...c].every(ch=>RALPH.includes(ch))?c:''}
+let pendingRoom='';
+const RM={st:'idle',code:'',me:null,name:'',nameIn:'',codeIn:'',joinOpen:false,msg:'',copied:false,
+ peers:new Map(),pending:new Map(),tiles:new Map(),peer:null,dirPeer:null,dirHolder:null,
+ mic:false,cam:false,scr:false,deaf:false,micT:null,camT:null,scrT:null,aSil:null,vBlank:null,ac:null,prev:null,needTap:false,noteT:null};
+const rtcBox=document.createElement('div');rtcBox.id='rtc';rtcBox.setAttribute('aria-hidden','true');document.body.appendChild(rtcBox);
+const canShare=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+const peerOpts=()=>Object.assign({config:{iceServers:ROOM_CFG.ice},debug:0},ROOM_CFG.peer);
+const rmRender=()=>{if(screen==='tracker')render();rmBar();syncTiles()};
+function rmNote(t,ms){RM.msg=t||'';clearTimeout(RM.noteT);if(t&&ms)RM.noteT=setTimeout(()=>{RM.msg='';rmRender()},ms);rmRender()}
+function loadPeerLib(){return window.Peer?Promise.resolve():new Promise((res,rej)=>{let i=0;
+ const next=()=>{if(window.Peer)return res();const l=ROOM_CFG.libs[i++];if(!l)return rej(new Error('lib'));
+  const s=document.createElement('script');s.src=l.src;if(l.sri){s.integrity=l.sri;s.crossOrigin='anonymous'}
+  s.onload=()=>window.Peer?res():next();s.onerror=()=>{s.remove();next()};document.head.appendChild(s)};next()})}
+function rmErr(e){const t=e&&(e.type||e.message)||'';
+ if(t==='lib')return'Couldn’t load the video library. Check your connection and try again.';
+ if(t==='peer-unavailable'||t==='noroom')return'Room not found. Check the link, or ask your friend to open the room first.';
+ if(t==='full')return'That room is full ('+ROOM_CFG.max+' people).';
+ if(t==='insecure')return'Camera and mic need a secure (https) page.';
+ if(t==='unsupported')return'This browser can’t do video rooms.';
+ if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'||t==='timeout')return'Couldn’t reach the room server. Check your connection and try again.';
+ return'Couldn’t start the room. Please try again.'}
+const timeout=(p,ms,type)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej({type}),ms);p.then(v=>{clearTimeout(t);res(v)},e=>{clearTimeout(t);rej(e)})});
+
+// ---- local media: silent audio + blank video placeholders keep both senders alive; real mic/camera/screen are swapped in on demand ----
+function prepLocal(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC||!window.RTCPeerConnection)throw{type:'unsupported'};
+ RM.ac=new AC();if(RM.ac.state==='suspended')RM.ac.resume().catch(()=>{});
+ RM.aSil=RM.ac.createMediaStreamDestination().stream.getAudioTracks()[0];
+ const cv=document.createElement('canvas');cv.width=320;cv.height=180;const g=cv.getContext('2d');g.fillStyle='#14151b';g.fillRect(0,0,320,180);
+ RM.vBlank=cv.captureStream(1).getVideoTracks()[0]}
+const curA=()=>RM.micT||RM.aSil,curV=()=>RM.scrT||RM.camT||RM.vBlank;
+const outStream=()=>new MediaStream([curA(),curV()]);
+function replaceAll(kind,track){RM.peers.forEach(r=>{try{const pc=r.call&&r.call.peerConnection;if(!pc)return;
+ const s=pc.getSenders().find(x=>x.track&&x.track.kind===kind);if(s)s.replaceTrack(track)}catch(e){}})}
+const myState=()=>({mic:RM.mic,cam:RM.cam,scr:RM.scr});
+const bcast=m=>RM.peers.forEach(r=>{try{r.conn&&r.conn.open&&r.conn.send(m)}catch(e){}});
+function setPrev(){RM.prev=(RM.cam||RM.scr)?new MediaStream([curV()]):null}
+async function rmMic(){
+ if(RM.mic){const t=RM.micT;RM.micT=null;RM.mic=false;replaceAll('audio',RM.aSil);t&&t.stop()}
+ else{try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   RM.micT=s.getAudioTracks()[0];RM.micT.onended=()=>{if(RM.micT){RM.micT=null;RM.mic=false;replaceAll('audio',RM.aSil);bcast({t:'st',...myState()});rmRender()}};
+   RM.mic=true;replaceAll('audio',RM.micT)}catch(e){return rmNote('Microphone is blocked. Allow it in your browser’s address bar, then try again.',5000)}}
+ bcast({t:'st',...myState()});rmRender()}
+async function rmCam(){
+ if(RM.cam){const t=RM.camT;RM.camT=null;RM.cam=false;if(!RM.scr)replaceAll('video',RM.vBlank);t&&t.stop()}
+ else{try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:24},facingMode:'user'}});
+   RM.camT=s.getVideoTracks()[0];RM.camT.onended=()=>{if(RM.camT){RM.camT=null;RM.cam=false;if(!RM.scr)replaceAll('video',RM.vBlank);setPrev();bcast({t:'st',...myState()});rmRender()}};
+   RM.cam=true;if(!RM.scr)replaceAll('video',RM.camT)}catch(e){return rmNote('Camera is blocked. Allow it in your browser’s address bar, then try again.',5000)}}
+ setPrev();bcast({t:'st',...myState()});rmRender()}
+function stopScreen(){const t=RM.scrT;RM.scrT=null;RM.scr=false;replaceAll('video',RM.camT||RM.vBlank);t&&t.stop();setPrev();bcast({t:'st',...myState()});rmRender()}
+async function rmScreen(){
+ if(RM.scr)return stopScreen();
+ if(!canShare())return rmNote('Screen sharing isn’t available on this device.',4000);
+ try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15},width:{max:1920},height:{max:1080}},audio:false});
+  RM.scrT=s.getVideoTracks()[0];RM.scrT.onended=()=>{if(RM.scrT)stopScreen()};RM.scr=true;replaceAll('video',RM.scrT)}
+ catch(e){return e&&e.name!=='NotAllowedError'?rmNote('Couldn’t start screen sharing.',4000):undefined}
+ setPrev();bcast({t:'st',...myState()});rmRender()}
+function rmDeaf(){RM.deaf=!RM.deaf;RM.peers.forEach(r=>{if(r.aud)r.aud.muted=RM.deaf});rmRender()}
+
+// ---- peers ----
+const getRec=id=>{let r=RM.peers.get(id);if(!r){r={id,name:'Guest',st:{mic:false,cam:false,scr:false},conn:null,call:null,stream:null,aud:null};RM.peers.set(id,r);RM.pending.delete(id)}return r};
+function attachAudio(r){if(!r.stream)return;if(!r.aud){r.aud=document.createElement('audio');r.aud.autoplay=true;r.aud.setAttribute('playsinline','');rtcBox.appendChild(r.aud)}
+ if(r.aud.srcObject!==r.stream)r.aud.srcObject=r.stream;r.aud.muted=RM.deaf;const p=r.aud.play();if(p&&p.catch)p.catch(()=>{RM.needTap=true})}
+function bindData(r,c){r.conn=c;
+ const hi=()=>{try{c.send({t:'hello',name:RM.name,st:myState(),dir:RM.dirHolder})}catch(e){}};
+ c.open?hi():c.on('open',hi);
+ c.on('data',m=>{if(!m)return;
+  if(m.t==='hello'){r.name=String(m.name||'Guest').slice(0,24);r.st=m.st||r.st;if(m.dir&&!RM.dirHolder)RM.dirHolder=m.dir}
+  else if(m.t==='st'){r.st={mic:!!m.mic,cam:!!m.cam,scr:!!m.scr}}
+  else if(m.t==='dir'){RM.dirHolder=m.id}
+  else if(m.t==='bye'){return dropPeer(r.id)}
+  rmRender()});
+ c.on('close',()=>dropPeer(r.id));c.on('error',()=>dropPeer(r.id))}
+function bindCall(r,call){r.call=call;
+ call.on('stream',s=>{r.stream=s;attachAudio(r);syncTiles()});
+ call.on('close',()=>dropPeer(r.id));call.on('error',()=>dropPeer(r.id))}
+function dropPeer(id){const r=RM.peers.get(id);if(!r)return;RM.peers.delete(id);
+ try{r.conn&&r.conn.close()}catch(e){}try{r.call&&r.call.close()}catch(e){}if(r.aud){r.aud.srcObject=null;r.aud.remove()}
+ if(RM.st==='in'){if(id===RM.dirHolder){RM.dirHolder=null;takeDir()}rmRender()}}
+function connectTo(id){if(RM.peers.has(id)||id===RM.me.id)return;const r=getRec(id),meta={name:RM.name};
+ bindData(r,RM.me.connect(id,{reliable:true,metadata:meta}));bindCall(r,RM.me.call(id,outStream(),{metadata:meta}))}
+function rosterIds(except){const now=Date.now(),a=[RM.me.id,...RM.peers.keys()];
+ RM.pending.forEach((t,id)=>{if(now-t>20000)RM.pending.delete(id);else a.push(id)});return[...new Set(a)].filter(x=>x!==except)}
+// the "directory" is a small extra peer named after the room code; it tells newcomers who is already inside
+function startDir(code){return new Promise((res,rej)=>{const p=new Peer('c12r-'+code,peerOpts());let ready=false;
+ p.on('open',()=>{ready=true;RM.dirPeer=p;res()});
+ p.on('error',e=>{if(!ready)rej(e)});
+ p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+ p.on('connection',c=>c.on('data',m=>{if(!m||m.t!=='join'||typeof m.id!=='string')return;
+  const ids=rosterIds(m.id);
+  if(ids.length>=ROOM_CFG.max)c.send({t:'roster',full:true});else{c.send({t:'roster',ids});RM.pending.set(m.id,Date.now())}}))})}
+function takeDir(){if(RM.dirPeer||RM.st!=='in')return;
+ setTimeout(()=>{if(RM.dirPeer||RM.st!=='in'||RM.dirHolder)return;
+  startDir(RM.code).then(()=>{RM.dirHolder=RM.me.id;bcast({t:'dir',id:RM.me.id})}).catch(()=>{})},150+Math.random()*1200)}
+function openMe(code){return new Promise((res,rej)=>{const id='c12p-'+code+'-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>(x%36).toString(36)).join('');
+ const p=new Peer(id,peerOpts());let ready=false;
+ p.on('open',()=>{ready=true;RM.me=p;res()});
+ p.on('error',e=>{if(!ready)rej(e);else if(e.type==='peer-unavailable'){const m=/(c12p-[\w-]+)/.exec(e.message||'');if(m)dropPeer(m[1])}});
+ p.on('connection',c=>bindData(getRec(c.peer),c));
+ p.on('call',call=>{const r=getRec(call.peer);call.answer(outStream());bindCall(r,call)});
+ p.on('disconnected',()=>{try{p.reconnect()}catch(e){}})})}
+function rmReset(){clearTimeout(RM.noteT);RM.peers.forEach((r,id)=>{try{r.conn&&r.conn.close()}catch(e){}try{r.call&&r.call.close()}catch(e){}if(r.aud){r.aud.srcObject=null;r.aud.remove()}});
+ RM.peers.clear();RM.pending.clear();RM.tiles.clear();
+ [RM.micT,RM.camT,RM.scrT].forEach(t=>t&&t.stop());[RM.aSil,RM.vBlank].forEach(t=>t&&t.stop&&t.stop());
+ try{RM.ac&&RM.ac.close()}catch(e){}try{RM.me&&RM.me.destroy()}catch(e){}try{RM.dirPeer&&RM.dirPeer.destroy()}catch(e){}
+ Object.assign(RM,{st:'idle',code:'',me:null,peer:null,dirPeer:null,dirHolder:null,mic:false,cam:false,scr:false,deaf:false,micT:null,camT:null,scrT:null,aSil:null,vBlank:null,ac:null,prev:null,needTap:false,copied:false})}
+function rmLeave(quiet){if(RM.st==='in')bcast({t:'bye'});rmReset();if(!quiet){RM.msg='';rmRender()}}
+async function rmStart(mode){
+ if(RM.st==='connecting'||RM.st==='in')return;
+ const name=(RM.nameIn||'').trim().slice(0,24)||'Guest';RM.name=name;try{localStorage.setItem('c12rname',name)}catch(e){}
+ let code='';if(mode==='join'){code=parseRoom(RM.codeIn);if(!code){RM.joinOpen=true;return rmNote('That doesn’t look like a room link or code. Paste the full link your friend sent.')}}
+ if(!window.isSecureContext){return rmNote(rmErr({type:'insecure'}))}
+ RM.st='connecting';RM.msg='';rmRender();
+ try{
+  await loadPeerLib();prepLocal();
+  if(mode==='create'){let ok=false;
+   for(let i=0;i<4&&!ok;i++){code=genCode();if(!RM.me){await timeout(openMe(code),10000,'timeout')}
+    try{await timeout(startDir(code),10000,'timeout');ok=true}catch(e){if(!e||e.type!=='unavailable-id')throw e}}
+   if(!ok)throw{type:'timeout'};RM.dirHolder=RM.me.id;RM.code=code}
+  else{await timeout(openMe(code),10000,'timeout');
+   const roster=await timeout(new Promise((res,rej)=>{const dc=RM.me.connect('c12r-'+code,{reliable:true});
+     const onErr=e=>{if(e.type==='peer-unavailable')rej({type:'noroom'})};RM.me.on('error',onErr);
+     dc.on('open',()=>dc.send({t:'join',id:RM.me.id}));
+     dc.on('data',m=>{if(m&&m.t==='roster'){RM.me.off&&RM.me.off('error',onErr);try{dc.close()}catch(e){}m.full?rej({type:'full'}):res(m.ids||[])}});
+     dc.on('error',()=>rej({type:'noroom'}))}),9000,'timeout');
+   RM.code=code;RM.st='in';roster.forEach(connectTo)}
+  RM.st='in';RM.msg='';history.replaceState(null,'',location.pathname+location.search);
+  rmRender();
+ }catch(e){const m=rmErr(e);rmReset();RM.msg=m;RM.joinOpen=mode==='join';rmRender()}}
+async function rmCopy(){const link=location.href.split('#')[0]+'#room='+RM.code;
+ try{await navigator.clipboard.writeText(link)}catch(e){const t=document.createElement('textarea');t.value=link;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(x){}t.remove()}
+ RM.copied=true;rmRender();setTimeout(()=>{RM.copied=false;rmRender()},2000)}
+function rmAction(a){
+ if(a==='create')rmStart('create');
+ else if(a==='join'){RM.joinOpen=!RM.joinOpen;RM.msg='';rmRender();if(RM.joinOpen)setTimeout(()=>{const i=document.querySelector('[data-rcode]');i&&i.focus()},30)}
+ else if(a==='joinGo')rmStart('join');
+ else if(a==='copy')rmCopy();else if(a==='mic')rmMic();else if(a==='cam')rmCam();else if(a==='screen')rmScreen();else if(a==='deaf')rmDeaf();
+ else if(a==='leave')rmLeave();
+ else if(a==='open'){view='room';fresh=true;jump(0);render()}}
+
+// ---- UI ----
+const IC={mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4M8 23h8"/>',
+ cam:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',scr:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+ deaf:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+ leave:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'};
+const svg=(k,off)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}${off?'<path d="M2 2l20 20" class="sl"/>':''}</svg>`;
+function roomView(){
+ if(RM.st==='connecting')return`<section class="rm-wrap"><div class="card rm-card rm-load"><div class="spin"></div><p class="label">Setting up your room…</p></div></section>`;
+ if(RM.st!=='in')return`<section class="rm-wrap"><div class="card rm-hero">
+  <p class="label rm-kick"><span class="rm-dot"></span>Live Study Room</p>
+  <h1 class="rm-title">Study together,<br>wherever you are.</h1>
+  <p class="rm-lead">A private room for you and your friends: camera, mic and screen share, right in your browser. Only people with your link can join.</p>
+  <label class="rm-nf"><span>Your name</span><input class="in rm-in" data-rname type="text" maxlength="24" autocomplete="nickname" placeholder="Guest" value="${esc(RM.nameIn)}"></label>
+  <div class="rm-acts"><button class="rm-big p" data-r="create"><b>Create room</b><small>Get a private link to share</small></button>
+  <button class="rm-big ${RM.joinOpen?'on':''}" data-r="join" aria-expanded="${RM.joinOpen}"><b>Join room</b><small>Paste a link or code</small></button></div>
+  ${RM.joinOpen?`<div class="rm-join"><input class="in rm-in" data-rcode type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste room link or code" value="${esc(RM.codeIn)}"><button class="btn p" data-r="joinGo">Join</button></div>`:''}
+  <p class="aerr" role="alert" ${RM.msg?'':'hidden'}>${esc(RM.msg)}</p>
+  <div class="rm-facts"><span>Private link only</span><span>Up to ${ROOM_CFG.max} people</span><span>Direct, nothing recorded</span></div></div></section>`;
+ const n=RM.peers.size+1,link=location.href.split('#')[0]+'#room='+RM.code;
+ const btn=(a,k,lab,on,off,extra)=>`<button class="rmc ${on?'on':''} ${off?'off':''} ${extra||''}" data-r="${a}" aria-pressed="${!!on}"><i>${svg(k,off)}</i><span>${lab}</span></button>`;
+ return`<section class="rm-wrap rm-inroom">
+  <div class="rm-head"><div><p class="label rm-kick"><span class="rm-dot live"></span>Live Study Room</p><h2 class="rm-code">${fmtCode(RM.code)}</h2></div>
+  <div class="rm-ha"><span class="rm-count">${n} in room</span><button class="rm-copy ${RM.copied?'ok':''}" data-r="copy">${svg('copy')}<span>${RM.copied?'Copied!':'Copy link'}</span></button></div></div>
+  ${n===1?`<div class="rm-invite"><p>Send this link to your friends. Only people who have it can join.</p><code>${esc(link)}</code></div>`:''}
+  <p class="rm-note" role="status" ${RM.msg?'':'hidden'}>${esc(RM.msg)}</p>
+  <div class="rm-stage" data-keep></div>
+  <div class="rm-bar" role="toolbar" aria-label="Room controls">${btn('mic','mic',RM.mic?'Mute':'Unmute',RM.mic,!RM.mic)}${btn('cam','cam',RM.cam?'Camera off':'Camera',RM.cam,!RM.cam)}
+  <button class="rmc ${RM.scr?'on':''}" data-r="screen" aria-pressed="${RM.scr}" ${canShare()?'':'disabled title="Screen sharing isn’t available on this device"'}><i>${svg('scr')}</i><span>${RM.scr?'Stop share':'Share'}</span></button>
+  ${btn('deaf','deaf',RM.deaf?'Undeafen':'Deafen',RM.deaf,false,RM.deaf?'warn':'')}
+  <button class="rmc leave" data-r="leave"><i>${svg('leave')}</i><span>Leave</span></button></div>
+  ${RM.needTap?'<p class="rm-tap">Tap anywhere once to turn on sound.</p>':''}</section>`}
+function mkTile(id){const t=document.createElement('div');t.className='rm-tile';t.dataset.tid=id;
+ t.innerHTML='<video autoplay playsinline muted></video><div class="rm-av"><span></span></div><div class="rm-nm"><b></b><u class="rm-mi">'+svg('mic',1)+'</u><em>Screen</em></div>';return t}
+function syncTiles(){const st=document.querySelector('.rm-stage');if(!st||RM.st!=='in')return;
+ if(!st._ok){st._ok=1;RM.tiles.clear();st.innerHTML=''}
+ const ids=['me',...RM.peers.keys()];
+ RM.tiles.forEach((el,id)=>{if(!ids.includes(id)){el.remove();RM.tiles.delete(id)}});
+ let sharing=false;
+ ids.forEach(id=>{let t=RM.tiles.get(id);if(!t){t=mkTile(id);RM.tiles.set(id,t);st.appendChild(t)}
+  const me=id==='me',r=me?null:RM.peers.get(id),s=me?myState():r.st,name=me?(RM.name||'You')+' (you)':r.name;
+  const v=t.firstChild,show=!!(s.cam||s.scr),src=me?(show?RM.prev:null):r.stream;
+  if(v.srcObject!==src){v.srcObject=src}
+  t.classList.toggle('vid',show&&!!src);t.classList.toggle('mirror',me&&s.cam&&!s.scr);t.classList.toggle('scr',!!s.scr);t.classList.toggle('muted',!s.mic);t.classList.toggle('me',me);
+  t.querySelector('.rm-av span').textContent=(name.trim()[0]||'?').toUpperCase();t.querySelector('b').textContent=name;if(s.scr)sharing=true;
+  if(show&&v.paused){const p=v.play();p&&p.catch&&p.catch(()=>{})}});
+ st.dataset.n=ids.length;st.classList.toggle('sharing',sharing)}
+function rmBar(){let b=document.getElementById('rmbar');const show=RM.st==='in'&&!(screen==='tracker'&&view==='room');
+ if(!show){if(b)b.hidden=true;return}
+ if(!b){b=document.createElement('div');b.id='rmbar';b.setAttribute('role','toolbar');b.onclick=e=>{const x=e.target.closest('[data-r]');if(x)rmAction(x.dataset.r)};document.body.appendChild(b)}
+ b.hidden=false;b.innerHTML=`<button class="rmb-open" data-r="open"><span class="rm-dot live"></span><b>Study room</b><em>${RM.peers.size+1}</em></button><button class="rmb ${RM.mic?'on':'off'}" data-r="mic" aria-label="${RM.mic?'Mute':'Unmute'}">${svg('mic',!RM.mic)}</button><button class="rmb ${RM.cam?'on':'off'}" data-r="cam" aria-label="Camera">${svg('cam',!RM.cam)}</button><button class="rmb leave" data-r="leave" aria-label="Leave room">${svg('leave')}</button>`}
+app.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-rname]'))RM.nameIn=t.value;else if(t.matches&&t.matches('[data-rcode]'))RM.codeIn=t.value});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-rcode]')){e.preventDefault();rmStart('join')}});
+document.addEventListener('click',()=>{if(RM.needTap){RM.needTap=false;RM.peers.forEach(r=>r.aud&&r.aud.play&&r.aud.play().catch(()=>{}));rmRender()}},true);
+window.addEventListener('hashchange',()=>{const c=parseRoom(location.hash);if(!c||RM.st==='in'||RM.st==='connecting')return;
+ RM.codeIn=c;RM.joinOpen=true;if(screen==='tracker'){view='room';fresh=true;jump(0);render()}else{pendingRoom=c;if(screen==='auth')render()}});
+window.addEventListener('pagehide',()=>{if(RM.st==='in')rmLeave(true)});
+try{RM.nameIn=localStorage.getItem('c12rname')||''}catch(e){}
+
+
 boot();
 </script>
 <script>
