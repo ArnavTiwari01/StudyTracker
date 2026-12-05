@@ -11,9 +11,9 @@
  (Daily's own docs: "Never use the API key in client-side browser code"). This design has no secret.
 
  1) NOTHING TO CONFIGURE for normal use. GitHub Pages is https, which camera/mic require.
-    No domain allow-list is needed. Room links look like  https://YOU.github.io/REPO/#room=ABCD2345
+    No domain allow-list is needed. Share the 8-character room code with participants.
  2) PRIVACY: a room exists only while someone is inside it. The 8-character code (40 bits) is the
-    only key; there is no lobby or room list. Everyone with the link can join (max 6 people).
+    only key; there is no lobby or room list. Everyone with the code can join (max 6 people).
  3) OPTIONAL - strict school/office networks (rare): add a free TURN relay. Create a free account at
     metered.ca (Open Relay) or similar, then add its server to  ROOM_CFG.ice  in the script:
     {urls:'turn:YOUR-HOST:443',username:'YOUR-USER',credential:'YOUR-SECRET'}
@@ -802,7 +802,7 @@ async function syncCycle(){
  if(isDirty()&&!syncErr)schedulePush()}
 
 // ---- entering / leaving the tracker ----
-function showTracker(){sess?pollOn():pollOff();screen='tracker';view=pendingRoom?'room':'home';if(pendingRoom){RM.codeIn=pendingRoom;RM.joinOpen=true;pendingRoom=''}fresh=true;acctOpen=false;jump(0);drawDock();render()}
+function showTracker(){sess?pollOn():pollOff();screen='tracker';view='home';fresh=true;acctOpen=false;jump(0);drawDock();render()}
 function enterGuest(){setLS('c12entry','guest');sess=null;NS='';loadLocalAll();showTracker()}
 async function enterAccount(){
  NS='_'+sess.uid;loadLocalAll();
@@ -858,7 +858,6 @@ function authView(){
  <section class="card a-card">
   ${authBack?'<button class="a-back" data-back>← Back to tracker</button>':''}
   <div class="seg" role="tablist"><button role="tab" aria-selected="${!su}" class="${su?'':'on'}" data-tab="login">Log in</button><button role="tab" aria-selected="${su}" class="${su?'on':''}" data-tab="signup">Sign up</button></div>
-  ${pendingRoom?'<div class="a-invite"><b>You’ve been invited to a study room.</b> Continue as guest to join. No account needed.</div>':''}
   <h2 class="a-h">${su?'Create your account':'Welcome back'}</h2>
   <p class="a-p">${su?'Save your progress to the cloud and use it anywhere.':'Log in to restore your progress.'}</p>
   ${cfg?'':'<div class="a-note"><b>Accounts aren’t set up yet.</b> Add your Firebase keys in this file (setup steps are at the top) to turn on login. Guest mode works right now.</div>'}
@@ -907,7 +906,6 @@ function loadView(){app.innerHTML='<div class="a-load"><div class="spin"></div><
 function jump(y){try{window.scrollTo({top:y,left:0,behavior:'instant'});return}catch(e){}
  const e=document.documentElement,p=e.style.scrollBehavior;e.style.scrollBehavior='auto';void getComputedStyle(e).scrollBehavior;window.scrollTo(0,y);e.style.scrollBehavior=p}
 function boot(){
- pendingRoom=parseRoom(location.hash);
  const a=jget('c12auth');
  if(a&&a.uid&&a.refresh&&cloudOn()){sess={uid:a.uid,email:a.email||'',name:a.name||'',refresh:a.refresh,idToken:null,exp:0};NS='_'+a.uid;resume();return}
  if(getLS('c12entry')==='guest'){enterGuest();return}
@@ -1119,9 +1117,8 @@ const ROOM_CFG=Object.assign({
 const RALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode=()=>{const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,x=>RALPH[x%32]).join('')};   // 40 bits, unguessable
 const fmtCode=c=>c.slice(0,4)+'-'+c.slice(4);
-function parseRoom(str){str=String(str||'');const m=/room=([A-Za-z0-9-]+)/i.exec(str);const c=(m?m[1]:str).toUpperCase().replace(/[^A-Z0-9]/g,'');
+function parseRoom(str){const c=String(str||'').trim().toUpperCase().replace(/[\s-]/g,'');
  return c.length===8&&[...c].every(ch=>RALPH.includes(ch))?c:''}
-let pendingRoom='';
 const RM={st:'idle',code:'',me:null,name:'',nameIn:'',codeIn:'',joinOpen:false,msg:'',copied:false,
  peers:new Map(),pending:new Map(),tiles:new Map(),peer:null,dirPeer:null,dirHolder:null,
  mic:false,cam:false,scr:false,deaf:false,micT:null,camT:null,scrT:null,aSil:null,vBlank:null,ac:null,prev:null,needTap:false,noteT:null};
@@ -1137,7 +1134,7 @@ function loadPeerLib(){return window.Peer?Promise.resolve():new Promise((res,rej
   s.onload=()=>window.Peer?res():next();s.onerror=()=>{s.remove();next()};document.head.appendChild(s)};next()})}
 function rmErr(e){const t=e&&(e.type||e.message)||'';
  if(t==='lib')return'Couldn’t load the video library. Check your connection and try again.';
- if(t==='peer-unavailable'||t==='noroom')return'Room not found. Check the link, or ask your friend to open the room first.';
+ if(t==='peer-unavailable'||t==='noroom')return'Room not found. Check the code, or ask your friend to create the room first.';
  if(t==='full')return'That room is full ('+ROOM_CFG.max+' people).';
  if(t==='insecure')return'Camera and mic need a secure (https) page.';
  if(t==='unsupported')return'This browser can’t do video rooms.';
@@ -1217,8 +1214,8 @@ function takeDir(){if(RM.dirPeer||RM.st!=='in')return;
  setTimeout(()=>{if(RM.dirPeer||RM.st!=='in'||RM.dirHolder)return;
   startDir(RM.code).then(()=>{RM.dirHolder=RM.me.id;bcast({t:'dir',id:RM.me.id})}).catch(()=>{})},150+Math.random()*1200)}
 function openMe(code){return new Promise((res,rej)=>{const id='c12p-'+code+'-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>(x%36).toString(36)).join('');
- const p=new Peer(id,peerOpts());let ready=false;
- p.on('open',()=>{ready=true;RM.me=p;res()});
+ const p=new Peer(id,peerOpts());let ready=false;RM.me=p;
+ p.on('open',()=>{if(p._bye||p.destroyed)return;ready=true;RM.me=p;res()});
  p.on('error',e=>{if(!ready)rej(e);else if(e.type==='peer-unavailable'){const m=/(c12p-[\w-]+)/.exec(e.message||'');if(m)dropPeer(m[1])}});
  p.on('connection',c=>bindData(getRec(c.peer),c));
  p.on('call',call=>{const r=getRec(call.peer);call.answer(outStream());bindCall(r,call)});
@@ -1229,12 +1226,21 @@ function rmReset(){clearTimeout(RM.noteT);RM.peers.forEach((r,id)=>{try{r.conn&&
  try{RM.ac&&RM.ac.close()}catch(e){}[RM.me,RM.dirPeer].forEach(p=>{if(p){p._bye=true;try{p.destroy()}catch(e){}}})
  Object.assign(RM,{st:'idle',code:'',me:null,peer:null,dirPeer:null,dirHolder:null,mic:false,cam:false,scr:false,deaf:false,micT:null,camT:null,scrT:null,aSil:null,vBlank:null,ac:null,prev:null,needTap:false,copied:false})}
 function rmLeave(quiet){if(RM.st==='in')bcast({t:'bye'});rmReset();if(!quiet){RM.msg='';rmRender()}}
+function requestRoster(code){return new Promise((res,rej)=>{const peer=RM.me,dc=peer.connect('c12r-'+code,{reliable:true});let settled=false;
+ const cleanup=()=>{clearTimeout(timer);peer.off&&peer.off('error',onErr);try{dc.close()}catch(e){}};
+ const finish=(err,result)=>{if(settled)return;settled=true;cleanup();err?rej(err):res(result)};
+ const onErr=e=>{if(e&&e.type==='peer-unavailable')finish({type:'noroom'})};
+ const timer=setTimeout(()=>finish({type:'timeout'}),9000);
+ peer.on('error',onErr);
+ dc.on('open',()=>{if(settled)return;try{dc.send({t:'join',id:peer.id})}catch(e){finish({type:'network'})}});
+ dc.on('data',m=>{if(!m||m.t!=='roster')return;finish(m.full?{type:'full'}:null,m.ids||[])});
+ dc.on('error',()=>finish({type:'noroom'}))})}
 async function rmStart(mode){
  if(RM.st==='connecting'||RM.st==='in')return;
  const name=isSignedIn()?dispName():((RM.nameIn||'').trim().slice(0,24)||'Guest');
  RM.name=name;
  if(!isSignedIn())try{localStorage.setItem('c12rname',name)}catch(e){}
- let code='';if(mode==='join'){code=parseRoom(RM.codeIn);if(!code){RM.joinOpen=true;return rmNote('That doesn’t look like a room link or code. Paste the full link your friend sent.')}}
+ let code='';if(mode==='join'){code=parseRoom(RM.codeIn);if(!code){RM.joinOpen=true;return rmNote('Enter the 8-character room code your friend shared.')}}
  if(!window.isSecureContext){return rmNote(rmErr({type:'insecure'}))}
  RM.st='connecting';RM.msg='';rmRender();
  try{
@@ -1244,18 +1250,16 @@ async function rmStart(mode){
     try{await timeout(startDir(code),10000,'timeout');ok=true}catch(e){if(!e||e.type!=='unavailable-id')throw e}}
    if(!ok)throw{type:'timeout'};RM.dirHolder=RM.me.id;RM.code=code}
   else{await timeout(openMe(code),10000,'timeout');
-   const roster=await timeout(new Promise((res,rej)=>{const dc=RM.me.connect('c12r-'+code,{reliable:true});
-     const onErr=e=>{if(e.type==='peer-unavailable')rej({type:'noroom'})};RM.me.on('error',onErr);
-     dc.on('open',()=>dc.send({t:'join',id:RM.me.id}));
-     dc.on('data',m=>{if(m&&m.t==='roster'){RM.me.off&&RM.me.off('error',onErr);try{dc.close()}catch(e){}m.full?rej({type:'full'}):res(m.ids||[])}});
-     dc.on('error',()=>rej({type:'noroom'}))}),9000,'timeout');
+   const roster=await requestRoster(code);
    RM.code=code;RM.st='in';roster.forEach(connectTo)}
   RM.st='in';RM.msg='';history.replaceState(null,'',location.pathname+location.search);
   rmRender();
  }catch(e){const m=rmErr(e);rmReset();RM.msg=m;RM.joinOpen=mode==='join';rmRender()}}
-async function rmCopy(){const link=location.href.split('#')[0]+'#room='+RM.code;
- try{await navigator.clipboard.writeText(link)}catch(e){const t=document.createElement('textarea');t.value=link;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(x){}t.remove()}
- RM.copied=true;rmRender();setTimeout(()=>{RM.copied=false;rmRender()},2000)}
+async function rmCopy(){const code=fmtCode(RM.code);let copied=false;
+ try{await navigator.clipboard.writeText(code);copied=true}catch(e){const t=document.createElement('textarea');t.value=code;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();
+  try{copied=document.execCommand('copy')}catch(x){}t.remove()}
+ RM.copied=copied;RM.msg=copied?'':'Couldn’t copy the code. Select and copy it manually.';
+ rmRender();if(copied)setTimeout(()=>{RM.copied=false;rmRender()},2000)}
 function rmAction(a){
  if(a==='create')rmStart('create');
  else if(a==='join'){RM.joinOpen=!RM.joinOpen;RM.msg='';rmRender();if(RM.joinOpen)setTimeout(()=>{const i=document.querySelector('[data-rcode]');i&&i.focus()},30)}
@@ -1275,19 +1279,19 @@ function roomView(){
  if(RM.st!=='in')return`<section class="rm-wrap"><div class="card rm-hero">
   <p class="label rm-kick"><span class="rm-dot"></span>Live Study Room</p>
   <h1 class="rm-title">Study together,<br>wherever you are.</h1>
-  <p class="rm-lead">A private room for you and your friends: camera, mic and screen share, right in your browser. Only people with your link can join.</p>
+  <p class="rm-lead">A private room for you and your friends: camera, mic and screen share, right in your browser. Only people with the room code can join.</p>
   ${isSignedIn()?'':`<label class="rm-nf"><span>Enter as</span><input class="in rm-in" data-rname type="text" maxlength="24" autocomplete="nickname" placeholder="Guest" value="${esc(RM.nameIn)}"></label>`}
-  <div class="rm-acts"><button class="rm-big p" data-r="create"><b>Create room</b><small>Get a private link to share</small></button>
-  <button class="rm-big ${RM.joinOpen?'on':''}" data-r="join" aria-expanded="${RM.joinOpen}"><b>Join room</b><small>Paste a link or code</small></button></div>
-  ${RM.joinOpen?`<div class="rm-join"><input class="in rm-in" data-rcode type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste room link or code" value="${esc(RM.codeIn)}"><button class="btn p" data-r="joinGo">Join</button></div>`:''}
+  <div class="rm-acts"><button class="rm-big p" data-r="create"><b>Create room</b><small>Get a code to share</small></button>
+  <button class="rm-big ${RM.joinOpen?'on':''}" data-r="join" aria-expanded="${RM.joinOpen}"><b>Join room</b><small>Enter a room code</small></button></div>
+  ${RM.joinOpen?`<div class="rm-join"><input class="in rm-in" data-rcode type="text" inputmode="text" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter 8-character room code" value="${esc(RM.codeIn)}"><button class="btn p" data-r="joinGo">Join</button></div>`:''}
   <p class="aerr" role="alert" ${RM.msg?'':'hidden'}>${esc(RM.msg)}</p>
-  <div class="rm-facts"><span>Private link only</span><span>Up to ${ROOM_CFG.max} people</span><span>Direct, nothing recorded</span></div></div></section>`;
- const n=RM.peers.size+1,link=location.href.split('#')[0]+'#room='+RM.code;
+  <div class="rm-facts"><span>Room code required</span><span>Up to ${ROOM_CFG.max} people</span><span>Direct, nothing recorded</span></div></div></section>`;
+ const n=RM.peers.size+1;
  const btn=(a,k,lab,on,off,extra)=>`<button class="rmc ${on?'on':''} ${off?'off':''} ${extra||''}" data-r="${a}" aria-pressed="${!!on}"><i>${svg(k,off)}</i><span>${lab}</span></button>`;
  return`<section class="rm-wrap rm-inroom">
   <div class="rm-head"><div><p class="label rm-kick"><span class="rm-dot live"></span>Live Study Room</p><h2 class="rm-code">${fmtCode(RM.code)}</h2></div>
-  <div class="rm-ha"><span class="rm-count">${n} in room</span><button class="rm-copy ${RM.copied?'ok':''}" data-r="copy">${svg('copy')}<span>${RM.copied?'Copied!':'Copy link'}</span></button></div></div>
-  ${n===1?`<div class="rm-invite"><p>Send this link to your friends. Only people who have it can join.</p><code>${esc(link)}</code></div>`:''}
+  <div class="rm-ha"><span class="rm-count">${n} in room</span><button class="rm-copy ${RM.copied?'ok':''}" data-r="copy">${svg('copy')}<span>${RM.copied?'Copied!':'Copy code'}</span></button></div></div>
+  ${n===1?`<div class="rm-invite"><p>Share this code with your friends so they can join.</p><code>${fmtCode(RM.code)}</code></div>`:''}
   <p class="rm-note" role="status" ${RM.msg?'':'hidden'}>${esc(RM.msg)}</p>
   <div class="rm-stage" data-keep></div>
   <div class="rm-bar" role="toolbar" aria-label="Room controls">${btn('mic','mic',RM.mic?'Mute':'Unmute',RM.mic,!RM.mic)}${btn('cam','cam',RM.cam?'Camera off':'Camera',RM.cam,!RM.cam)}
@@ -1317,8 +1321,6 @@ function rmBar(){let b=document.getElementById('rmbar');const show=RM.st==='in'&
 app.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-rname]'))RM.nameIn=t.value;else if(t.matches&&t.matches('[data-rcode]'))RM.codeIn=t.value});
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-rcode]')){e.preventDefault();rmStart('join')}});
 document.addEventListener('click',()=>{if(RM.needTap){RM.needTap=false;RM.peers.forEach(r=>r.aud&&r.aud.play&&r.aud.play().catch(()=>{}));rmRender()}},true);
-window.addEventListener('hashchange',()=>{const c=parseRoom(location.hash);if(!c||RM.st==='in'||RM.st==='connecting')return;
- RM.codeIn=c;RM.joinOpen=true;if(screen==='tracker'){view='room';fresh=true;jump(0);render()}else{pendingRoom=c;if(screen==='auth')render()}});
 window.addEventListener('pagehide',()=>{if(RM.st==='in')rmLeave(true)});
 try{RM.nameIn=localStorage.getItem('c12rname')||''}catch(e){}
 
