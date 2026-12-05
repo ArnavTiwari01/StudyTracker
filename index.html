@@ -1125,6 +1125,7 @@ let pendingRoom='';
 const RM={st:'idle',code:'',me:null,name:'',nameIn:'',codeIn:'',joinOpen:false,msg:'',copied:false,
  peers:new Map(),pending:new Map(),tiles:new Map(),peer:null,dirPeer:null,dirHolder:null,
  mic:false,cam:false,scr:false,deaf:false,micT:null,camT:null,scrT:null,aSil:null,vBlank:null,ac:null,prev:null,needTap:false,noteT:null};
+const isSignedIn=()=>!!(sess&&sess.uid);
 const rtcBox=document.createElement('div');rtcBox.id='rtc';rtcBox.setAttribute('aria-hidden','true');document.body.appendChild(rtcBox);
 const canShare=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
 const peerOpts=()=>Object.assign({config:{iceServers:ROOM_CFG.ice},debug:0},ROOM_CFG.peer);
@@ -1230,9 +1231,9 @@ function rmReset(){clearTimeout(RM.noteT);RM.peers.forEach((r,id)=>{try{r.conn&&
 function rmLeave(quiet){if(RM.st==='in')bcast({t:'bye'});rmReset();if(!quiet){RM.msg='';rmRender()}}
 async function rmStart(mode){
  if(RM.st==='connecting'||RM.st==='in')return;
- const name=sess?dispName():((RM.nameIn||'').trim().slice(0,24)||'Guest');
+ const name=isSignedIn()?dispName():((RM.nameIn||'').trim().slice(0,24)||'Guest');
  RM.name=name;
- if(!sess)try{localStorage.setItem('c12rname',name)}catch(e){}
+ if(!isSignedIn())try{localStorage.setItem('c12rname',name)}catch(e){}
  let code='';if(mode==='join'){code=parseRoom(RM.codeIn);if(!code){RM.joinOpen=true;return rmNote('That doesn’t look like a room link or code. Paste the full link your friend sent.')}}
  if(!window.isSecureContext){return rmNote(rmErr({type:'insecure'}))}
  RM.st='connecting';RM.msg='';rmRender();
@@ -1275,7 +1276,7 @@ function roomView(){
   <p class="label rm-kick"><span class="rm-dot"></span>Live Study Room</p>
   <h1 class="rm-title">Study together,<br>wherever you are.</h1>
   <p class="rm-lead">A private room for you and your friends: camera, mic and screen share, right in your browser. Only people with your link can join.</p>
-  ${sess?'':`<label class="rm-nf"><span>Enter as</span><input class="in rm-in" data-rname type="text" maxlength="24" autocomplete="nickname" placeholder="Guest" value="${esc(RM.nameIn)}"></label>`}
+  ${isSignedIn()?'':`<label class="rm-nf"><span>Enter as</span><input class="in rm-in" data-rname type="text" maxlength="24" autocomplete="nickname" placeholder="Guest" value="${esc(RM.nameIn)}"></label>`}
   <div class="rm-acts"><button class="rm-big p" data-r="create"><b>Create room</b><small>Get a private link to share</small></button>
   <button class="rm-big ${RM.joinOpen?'on':''}" data-r="join" aria-expanded="${RM.joinOpen}"><b>Join room</b><small>Paste a link or code</small></button></div>
   ${RM.joinOpen?`<div class="rm-join"><input class="in rm-in" data-rcode type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste room link or code" value="${esc(RM.codeIn)}"><button class="btn p" data-r="joinGo">Join</button></div>`:''}
