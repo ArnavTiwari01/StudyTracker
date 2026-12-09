@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Class 12 Study Tracker",
+  "short_name": "Tracker",
+  "description": "Class 12 study tracker: subjects, chapters, focus timer and live study room.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c0d11",
+  "theme_color": "#0c0d11",
+  "lang": "en",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
