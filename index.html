@@ -90,6 +90,14 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- PWA: installable app (manifest + theme + iOS home-screen tags) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0d11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <script>
 /* perf tier: "lite" drops the expensive glass-blur/glow effects on weak devices. Override with ?perf=lite | ?perf=full | ?perf=auto */
 (function(){var d=document.documentElement,lite=false;
@@ -1541,5 +1549,10 @@ if(!window.PerformanceObserver||!PerformanceObserver.supportedEntryTypes||Perfor
 var t0=performance.now(),n=0,po=new PerformanceObserver(function(l){var t=performance.now()-t0;if(t<3500)return;if(t>25000){po.disconnect();return}
 n+=l.getEntries().length;if(n>=4){d.classList.add('lite');try{sessionStorage.setItem('c12slow','1')}catch(e){}po.disconnect()}});
 po.observe({entryTypes:['longtask']})}catch(e){}})();
+</script>
+<script>
+/* PWA: offline app shell. Only on https / localhost; any failure is ignored so the app itself is never affected. */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ window.addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}
 </script>
 </body></html>
