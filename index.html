@@ -1493,7 +1493,7 @@ const FI={play:'<polygon points="7 4 20 12 7 20 7 4"/>',pause:'<rect x="6" y="4"
 const fsvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${FI[k]}</svg>`;
 
 // ---- ambient sound: one looping <audio> at a time, started/resumed only from a tap. Saved in this browser only (localStorage key c12amb: last track + volume). ----
-const AMB_TRACKS=[['off','Off'],['rain','Rain'],['cafe','Cafe'],['ocean','Ocean'],['lofi','Lo-Fi']],AMB_SRC={rain:'./sounds/rain.mp3',cafe:'./sounds/cafe.mp3',ocean:'./sounds/ocean.mp3',lofi:'./lofi.mp3'};
+const AMB_TRACKS=[['off','Off'],['rain','Rain'],['cafe','Cafe'],['ocean','Ocean'],['lofi','Lo-Fi']],AMB_SRC={rain:'./rain.mp3',cafe:'./sounds/cafe.mp3',ocean:'./sounds/ocean.mp3',lofi:'./lofi.mp3'};
 const AMB={id:'off',vol:35,play:false,hold:false,err:'',a:null,tok:0,node:null,note:''};
 (function ambLoad(){let x=null;try{x=JSON.parse(localStorage.getItem('c12amb')||'null')}catch(e){}
  if(x&&typeof x==='object'){if(AMB_SRC[x.id])AMB.id=x.id;if(Number.isFinite(x.vol))AMB.vol=Math.min(100,Math.max(0,Math.round(x.vol)))}
