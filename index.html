@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- /* Focus ambient sounds – rain/cafe/ocean/lofi loops */ -->
 <!-- /* Focus – dark minimal Pomodoro + task + fullscreen */ -->
 <!-- /* Live Study Room – private create/join + A/V controls */ -->
 <!--
@@ -90,14 +91,6 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- PWA: installable app (manifest + theme + iOS home-screen tags) -->
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0c0d11">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Tracker">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <script>
 /* perf tier: "lite" drops the expensive glass-blur/glow effects on weak devices. Override with ?perf=lite | ?perf=full | ?perf=auto */
 (function(){var d=document.documentElement,lite=false;
@@ -712,6 +705,30 @@ input.fc-task:focus{border-bottom-color:rgba(var(--ag),.75);box-shadow:none}
 .fc-snd{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--mute);transition:color .2s,background .2s}
 .fc-snd svg{width:18px;height:18px}
 @media(hover:hover){.fc-snd:hover{color:var(--ink);background:rgba(255,255,255,.05)}}
+/* Focus ambient sounds – rain/cafe/ocean/lofi loops */
+.fc-amb{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.fc-amb-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.fc-amb-row>span{margin-right:6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.fc-ab{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:99px;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--line);background:rgba(255,255,255,.03);transition:background .25s,color .25s,border-color .25s,transform .15s}
+@media(hover:hover){.fc-ab:hover{color:var(--ink);background:rgba(255,255,255,.07)}}
+.fc-ab:active{transform:scale(.96)}
+.fc-ab.on{color:var(--a);border-color:rgba(var(--ag),.45);background:rgba(var(--ag),.1)}
+.fc-ab.on.play::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--a);box-shadow:0 0 6px rgba(var(--ag),.6)}
+.fc-ab.bad{color:rgba(156,157,170,.6);border-style:dashed;border-color:rgba(255,255,255,.14);background:transparent}
+.fc-av{display:flex;align-items:center;gap:10px;color:var(--mute)}
+.fc-av[hidden]{display:none}
+.fc-av svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.fc-av input{-webkit-appearance:none;appearance:none;width:min(200px,52vw);height:22px;margin:0;padding:0;background:transparent;border:0;box-shadow:none;cursor:pointer;touch-action:pan-y}
+.fc-av input::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(var(--ag),.7) var(--p,35%),rgba(255,255,255,.12) var(--p,35%))}
+.fc-av input::-moz-range-track{height:3px;border-radius:3px;background:rgba(255,255,255,.12)}
+.fc-av input::-moz-range-progress{height:3px;border-radius:3px;background:rgba(var(--ag),.7)}
+.fc-av input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;border:0;background:var(--a);box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.fc-av input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:0;background:var(--a);box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.fc-av input:focus-visible{outline:2px solid rgba(var(--ag),.5);outline-offset:4px;border-radius:4px}
+.fc-av output{min-width:3ch;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.fc-an{margin:0;max-width:36ch;font-size:11.5px;line-height:1.45;color:rgba(156,157,170,.8)}
+.fc-an[hidden]{display:none}
+@media(max-width:520px){.fc-amb-row>span{flex-basis:100%;margin:0 0 2px}.fc-ab{padding:0 13px}}
 .fc-exit{display:none}
 .fc-ring.pulse{animation:fcpulse 1.5s ease-out 2}
 @keyframes fcpulse{0%{box-shadow:0 0 0 0 rgba(var(--ag),.4)}100%{box-shadow:0 0 0 42px rgba(var(--ag),0)}}
@@ -1018,7 +1035,7 @@ let view='home',fresh=true,justK=null,justOffK=null,justFull=null,justS=null;
 const app=document.getElementById('app');
 function render(){document.body.classList.toggle('onauth',screen!=='tracker');
  if(screen==='tracker')tracker();else{renderSig='';clockEls=null;screen==='auth'?authView():loadView()}
- rmBar();fcBar()}
+ rmBar();fcBar();ambSync()}
 // ---- fast re-render: patch the live DOM instead of rebuilding it (cards, layers and animations stay alive) ----
 const tpl=document.createElement('template');
 const keyOf=n=>n.nodeType===1?n.getAttribute('data-key'):null;
@@ -1454,6 +1471,60 @@ const FI={play:'<polygon points="7 4 20 12 7 20 7 4"/>',pause:'<rect x="6" y="4"
  on:'<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',off:'<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/>'};
 const fsvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${FI[k]}</svg>`;
 
+// ---- ambient sound: one looping <audio> at a time, started/resumed only from a tap. Saved in this browser only (localStorage key c12amb: last track + volume). ----
+const AMB_TRACKS=[['off','Off'],['rain','Rain'],['cafe','Cafe'],['ocean','Ocean'],['lofi','Lofi']],AMB_SRC={rain:'sounds/rain.mp3',cafe:'sounds/cafe.mp3',ocean:'sounds/ocean.mp3',lofi:'sounds/lofi.mp3'};
+const AMB={id:'off',vol:35,play:false,hold:false,err:'',a:null,tok:0,node:null,note:''};
+(function ambLoad(){let x=null;try{x=JSON.parse(localStorage.getItem('c12amb')||'null')}catch(e){}
+ if(x&&typeof x==='object'){if(AMB_SRC[x.id])AMB.id=x.id;if(Number.isFinite(x.vol))AMB.vol=Math.min(100,Math.max(0,Math.round(x.vol)))}
+ AMB.note=AMB.id!=='off'?'resume':''})();
+const ambSave=()=>{try{localStorage.setItem('c12amb',JSON.stringify({id:AMB.id,vol:AMB.vol}))}catch(e){}};
+const ambName=id=>(AMB_TRACKS.find(t=>t[0]===id)||[0,id])[1];
+const ambGain=()=>Math.pow(AMB.vol/100,2);   // squared curve: the low end of the slider stays gentle
+const AMB_VOL_OK=(()=>{try{const a=new Audio();a.volume=.5;return a.volume===.5}catch(e){return false}})();   // iOS Safari ignores element.volume
+function ambApplyVol(){const g=ambGain();if(AMB.node){try{AMB.node.gain.value=g}catch(e){}}else if(AMB.a&&AMB_VOL_OK)AMB.a.volume=g}
+function ambKill(){const a=AMB.a;AMB.a=null;AMB.tok++;
+ if(AMB.node){try{AMB.node.disconnect()}catch(e){}AMB.node=null}
+ if(a){try{a.pause();a.removeAttribute('src');a.load()}catch(e){}}}
+function ambFail(tok,id){if(tok!==AMB.tok)return;ambKill();AMB.play=false;AMB.hold=false;AMB.err=id;AMB.note='';ambUi()}
+function ambStart(id){   // must run inside a tap handler (autoplay rules)
+ ambKill();AMB.err='';AMB.note='';AMB.hold=false;
+ let a;try{a=new Audio()}catch(e){return ambFail(AMB.tok,id)}
+ const tok=++AMB.tok;AMB.a=a;a.loop=true;a.preload='auto';
+ a.addEventListener('error',()=>ambFail(tok,id));   // 404 / unsupported file: silent, tiny note, timer untouched
+ a.src=AMB_SRC[id];
+ if(AMB_VOL_OK)a.volume=ambGain();
+ else{try{fcPrimeAudio();const c=FC.ac;if(c){const g=c.createGain(),s=c.createMediaElementSource(a);g.gain.value=ambGain();s.connect(g);g.connect(c.destination);AMB.node=g}}catch(e){AMB.node=null}}
+ AMB.play=true;
+ let p;try{p=a.play()}catch(e){return ambFail(tok,id)}
+ if(p&&p.catch)p.catch(err=>{if(tok!==AMB.tok)return;
+  if(err&&err.name==='AbortError')return;
+  if(err&&err.name==='NotAllowedError'){AMB.play=false;AMB.note='resume';ambUi()}else ambFail(tok,id)})}
+function ambStop(){ambKill();AMB.play=false;AMB.hold=false}
+function ambPick(id){if(id!=='off'&&!AMB_SRC[id])return;
+ if(id==='off'){AMB.id='off';AMB.err='';AMB.note='';ambStop();ambSave();return fcRender()}
+ if(id===AMB.id&&AMB.play&&!AMB.err)return;   // already playing: a second tap does nothing (use Off to stop)
+ AMB.id=id;ambSave();ambStart(id);fcRender()}
+function ambSetVol(v){AMB.vol=Math.min(100,Math.max(0,Math.round(+v||0)));ambApplyVol();ambSave()}
+// ambient plays while the Focus page is open or the timer is running; otherwise it is paused and resumes when you come back
+function ambWanted(){return screen==='tracker'&&(view==='focus'||FCS.run)}
+function ambSync(){
+ if(AMB.play&&AMB.a&&!ambWanted()){try{AMB.a.pause()}catch(e){}AMB.play=false;AMB.hold=true;return}
+ if(AMB.hold&&AMB.a&&ambWanted()){AMB.hold=false;AMB.play=true;const a=AMB.a,tok=AMB.tok;let p;try{p=a.play()}catch(e){}
+  if(p&&p.catch)p.catch(()=>{if(tok!==AMB.tok)return;AMB.play=false;AMB.note='resume';ambUi()})}}
+function ambUi(){   // update just the ambient controls (no page re-render)
+ const r=document.querySelector('[data-amb]');if(!r)return;
+ r.querySelectorAll('[data-fc^="a:"]').forEach(b=>{const id=b.dataset.fc.slice(2),on=id===AMB.id,bad=AMB.err===id;
+  b.classList.toggle('on',on&&!bad);b.classList.toggle('play',on&&AMB.play&&!bad);b.classList.toggle('bad',bad);b.setAttribute('aria-pressed',on&&!bad)});
+ const v=r.querySelector('.fc-av');if(v)v.hidden=AMB.id==='off';
+ const n=r.querySelector('.fc-an'),t=ambNote();if(n){n.textContent=t;n.hidden=!t}}
+function ambNote(){return AMB.err?ambName(AMB.err)+' isn’t available right now.':AMB.id!=='off'&&!AMB.play&&AMB.note==='resume'?'Tap '+ambName(AMB.id)+' to resume.':''}
+function ambView(){const t=ambNote(),off=AMB.id==='off';
+ return`<div class="fc-amb" data-amb role="group" aria-label="Ambient sound">
+   <div class="fc-amb-row"><span>Ambience</span>${AMB_TRACKS.map(([id,nm])=>{const on=id===AMB.id&&AMB.err!==id,bad=AMB.err===id;return`<button class="fc-ab ${on?'on':''} ${on&&AMB.play&&id!=='off'?'play':''} ${bad?'bad':''}" data-fc="a:${id}" aria-pressed="${on}">${nm}</button>`}).join('')}</div>
+   <label class="fc-av" ${off?'hidden':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><input type="range" min="0" max="100" step="1" value="${AMB.vol}" data-ambvol style="--p:${AMB.vol}%" aria-label="Ambient volume"><output data-ambout>${AMB.vol}</output></label>
+   <p class="fc-an" role="status" ${t?'':'hidden'}>${esc(t)}</p></div>`}
+app.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-ambvol]')){ambSetVol(t.value);t.style.setProperty('--p',AMB.vol+'%');const o=t.parentNode.querySelector('[data-ambout]');if(o)o.textContent=AMB.vol}});
+
 function focusView(){
  if(FCS.day!==fcToday()){FCS.day=fcToday();FCS.done=0;fcSave()}
  const m=FCS.mode,run=FCS.run,dots=[0,1,2,3].map(i=>`<i class="${i<FCS.cycle?'on':''} ${m==='focus'&&i===FCS.cycle?'cur':''}"></i>`).join('');
@@ -1472,6 +1543,7 @@ function focusView(){
    <div class="fc-dots" role="img" aria-label="${FCS.cycle} of 4 focus sessions done in this set">${dots}</div>
    <p class="fc-today"><b>${FCS.done}</b> focus session${FCS.done===1?'':'s'} today</p>
    <div class="fc-presets" role="group" aria-label="Focus length"><span>Focus length</span>${FC_PRESETS.map(n=>`<button class="fc-pre ${FCS.len===n?'on':''}" data-fc="p:${n}" aria-pressed="${FCS.len===n}" ${run?'disabled':''}>${n}<small>min</small></button>`).join('')}</div>
+   ${ambView()}
    <button class="fc-snd" data-fc="snd" aria-pressed="${FCS.sound}">${fsvg(FCS.sound?'on':'off')}<span>Sound ${FCS.sound?'on':'off'}</span></button>
   </div>
   <button class="fc-exit" data-fc="fs">${fsvg('shrink')}<span>Exit full screen</span></button>
@@ -1517,6 +1589,7 @@ function fcAction(a){
  else if(a==='fs')fcFS(!FC.fs);
  else if(a==='snd'){FCS.sound=!FCS.sound;if(FCS.sound)fcPrimeAudio();fcSave();fcRender()}
  else if(a==='open'){view='focus';fresh=true;jump(0);render()}
+ else if(a.slice(0,2)==='a:')ambPick(a.slice(2));
  else if(a.slice(0,2)==='m:')fcSetMode(a.slice(2));
  else if(a.slice(0,2)==='p:'){const n=+a.slice(2);if(!FC_PRESETS.includes(n)||FCS.run)return;FCS.len=n;if(FCS.mode==='focus')FCS.left=fcDur('focus');fcSave();fcRender()}}
 // small pill that keeps a running timer visible on other sections
@@ -1549,10 +1622,5 @@ if(!window.PerformanceObserver||!PerformanceObserver.supportedEntryTypes||Perfor
 var t0=performance.now(),n=0,po=new PerformanceObserver(function(l){var t=performance.now()-t0;if(t<3500)return;if(t>25000){po.disconnect();return}
 n+=l.getEntries().length;if(n>=4){d.classList.add('lite');try{sessionStorage.setItem('c12slow','1')}catch(e){}po.disconnect()}});
 po.observe({entryTypes:['longtask']})}catch(e){}})();
-</script>
-<script>
-/* PWA: offline app shell. Only on https / localhost; any failure is ignored so the app itself is never affected. */
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
- window.addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}
 </script>
 </body></html>
