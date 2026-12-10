@@ -147,6 +147,20 @@ input[type=text]:focus{border-color:rgba(255,255,255,.45)}
 
 /* top bar */
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:42px}
+.brand-logo{
+  display:block;
+  flex:0 0 auto;
+  width:104px;
+  height:38px;
+  object-fit:contain;
+}
+
+@media(max-width:640px){
+  .brand-logo{
+    width:82px;
+    height:30px;
+  }
+}
 .nav{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .nav button{padding:9px 14px;border-radius:10px;color:var(--mute);transition:color .2s,background .25s,box-shadow .25s}
 .nav button:hover{color:var(--ink)}
@@ -1152,7 +1166,8 @@ function tracker(){
   <details class="card dt"><summary class="label">View subject progress</summary><div class="dbody">${s.tasks.map(k=>{const q=t.perP[k[0]];return `<div class="drow"><div class="dhead"><span>${k[1]}</span><span>${q}% · ${t.per[k[0]]}/${t.n}</span></div>${bar(q,'','dt-'+s.id+'-'+k[0])}</div>`}).join('')}</div></details>
   <div class="toolbar"><span class="tcount"><b>${left}</b> of ${s.ch.length} chapters left</span><button class="tog" role="switch" aria-checked="${X.only}" data-only><span class="sw"></span>Show incomplete only</button></div>
   <div class="chl ${X.only?'only':''} ${left===0?'alldone':''}">${lst}</div><div class="card allclear">All ${s.ch.length} chapters complete. Nicely done.</div>`}
- const html=`<div class="top"><nav class="nav">${tabs.map(t=>`<button class="label ${acc(t[0])} ${view===t[0]?'on':''} ${t[0]==='room'?'rmn '+(RM.st==='in'?'live':''):t[0]==='focus'?'fcn '+(FCS.run?'live':''):''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>${view==='home'?'<span></span>':'<span class="clk" data-clock data-keep></span>'}<div class="acctw"><button class="who acct" data-acct aria-haspopup="menu" aria-expanded="${acctOpen}"><span>${esc(nm[0]).toUpperCase()}</span><b class="wn">${esc(nm)}</b></button>${menu}</div></div>${gbar}<div class="page ${acc(view)} ${f?'in':''}">${body}</div>
+const html=`<div class="top"><img class="brand-logo" src="./treach-logo-transparent.png" alt="Treach"><nav class="nav">
+${tabs.map(t=>`<button class="label ${acc(t[0])} ${view===t[0]?'on':''} ${t[0]==='room'?'rmn '+(RM.st==='in'?'live':''):t[0]==='focus'?'fcn '+(FCS.run?'live':''):''}" data-go="${t[0]}">${t[1]}</button>`).join('')}</nav>${view==='home'?'<span></span>':'<span class="clk" data-clock data-keep></span>'}<div class="acctw"><button class="who acct" data-acct aria-haspopup="menu" aria-expanded="${acctOpen}"><span>${esc(nm[0]).toUpperCase()}</span><b class="wn">${esc(nm)}</b></button>${menu}</div></div>${gbar}<div class="page ${acc(view)} ${f?'in':''}">${body}</div>
  <nav class="tabs">${tabs.map(t=>`<button class="${acc(t[0])} ${view===t[0]?'on':''} ${t[0]==='room'?'rmn '+(RM.st==='in'?'live':''):t[0]==='focus'?'fcn '+(FCS.run?'live':''):''}" data-go="${t[0]}"><span class="tf">${TABF[t[0]]||t[1]}</span><span class="tsh">${SHORT[t[0]]||t[1]}</span></button>`).join('')}</nav>`;
  const sig='t:'+view,full=f||renderSig!==sig||!app.firstElementChild;
  if(full){app.innerHTML=html;renderSig=sig;clockEls=null;void app.offsetWidth}else morph(app,html);
