@@ -1,14 +1,4 @@
 <!doctype html>
-<!-- /* Multi-stream: PCM / PCB / Commerce / Humanities + stream gate after auth */ -->
-<!--
- Stream > subject (chapter count)
-  PCM        : Physics 14 · Chemistry 10 · Mathematics 13 · English 19   (56)
-  PCB        : Physics 14 · Chemistry 10 · Biology 13 · English 19       (56)
-  Commerce   : Accountancy 12 · Business Studies 12 · Economics 13 · English 19   (56)
-  Humanities : History 12 · Political Science 15 · Geography 17 · English 19      (63)
- Physics, Chemistry and English are the same subjects (and the same saved ticks) in every stream that has them.
- Chapter marks follow the CBSE 2026-27 unit totals; the split inside a unit is an estimate. Edit the MK table to change it.
--->
 <!-- /* Focus ambient sounds – rain/cafe/ocean/lofi loops */ -->
 <!-- /* Focus – dark minimal Pomodoro + task + fullscreen */ -->
 <!-- /* Live Study Room – private create/join + A/V controls */ -->
@@ -127,19 +117,6 @@ color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)
 .a-chem{--a:#38D9A9;--a2:#12A67F;--ag:56,217,169}
 .a-math{--a:#B794F6;--a2:#9061F9;--ag:183,148,246}
 .a-eng{--a:#FF9F68;--a2:#F0743A;--ag:255,159,104}
-.stm{display:grid;gap:22px;padding:28px 0 64px;animation:pageIn .6s var(--ease) both}
-.stm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.stm-t{margin:0;font-size:clamp(34px,7vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
-.stm-p{margin:10px 0 0;color:var(--mute);font-size:15px;line-height:1.55;max-width:540px}
-.stm-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.stm-c{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;padding:24px 22px;min-height:172px;cursor:pointer;color:var(--ink);transition:transform .25s var(--ease),border-color .25s,box-shadow .25s}
-.stm-c:hover,.stm-c:focus-visible{transform:translateY(-3px);border-color:rgba(var(--ag),.55)}
-.stm-c.on{border-color:rgba(var(--ag),.7);box-shadow:inset 0 1px 0 rgba(var(--w),.07),0 0 0 1px rgba(var(--ag),.35),0 14px 34px -14px rgba(var(--ag),.45)}
-.stm-n{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--a)}
-.stm-s{color:var(--mute);font-size:14px;line-height:1.5}
-.stm-k{margin-top:auto;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--a)}
-.stm-note{margin:0;font-size:12.5px;color:var(--mute)}
-@media(max-width:600px){.stm-g{grid-template-columns:1fr}.stm-c{min-height:0;padding:20px}}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -954,54 +931,19 @@ const SUBJ=[
 {id:'chem',no:'.02',name:'Chemistry',tasks:NP,ch:['Solutions','Electrochemistry','Chemical Kinetics','The d- and f-Block Elements','Coordination Compounds','Haloalkanes and Haloarenes','Alcohols, Phenols and Ethers','Aldehydes, Ketones and Carboxylic Acids','Amines','Biomolecules']},
 {id:'math',no:'.03',name:'Mathematics',tasks:M3,ch:['Relations and Functions','Inverse Trigonometric Functions','Matrices','Determinants','Continuity and Differentiability','Application of Derivatives','Integrals','Application of Integrals','Differential Equations','Vector Algebra','Three Dimensional Geometry','Linear Programming','Probability']},
 // English Core (301): Flamingo + Vistas. "groups" = [label, index of its first chapter] -> section headers on the subject page
-{id:'eng',no:'.04',name:'English',tasks:ENG,groups:[['Flamingo · Prose',0],['Flamingo · Poetry',8],['Vistas',13]],ch:['The Last Lesson','Lost Spring','Deep Water','The Rattrap','Indigo','Poets and Pancakes','The Interview','Going Places','My Mother at Sixty-Six','Keeping Quiet','A Thing of Beauty','A Roadside Stand','Aunt Jennifer’s Tigers','The Third Level','The Tiger King','Journey to the End of the Earth','The Enemy','On the Face of It','Memories of Childhood']},
-// ---- Biology / Commerce / Humanities (CBSE 2026-27). Accent colours reuse existing subject themes through "ac". ----
-{id:'bio',no:'.03',ac:'math',name:'Biology',tasks:NP,groups:[['Reproduction',0],['Genetics and Evolution',3],['Biology and Human Welfare',6],['Biotechnology',8],['Ecology',10]],ch:['Sexual Reproduction in Flowering Plants','Human Reproduction','Reproductive Health','Principles of Inheritance and Variation','Molecular Basis of Inheritance','Evolution','Human Health and Disease','Microbes in Human Welfare','Biotechnology: Principles and Processes','Biotechnology and its Applications','Organisms and Populations','Ecosystem','Biodiversity and Conservation']},
-{id:'acc',no:'.01',ac:'phy',name:'Accountancy',tasks:NP,groups:[['Partnership Firms',0],['Company Accounts',6],['Financial Statement Analysis',8]],ch:['Partnership Fundamentals: Deed, Capitals and Profit Distribution','Goodwill: Nature and Valuation','Change in Profit-Sharing Ratio','Admission of a Partner','Retirement and Death of a Partner','Dissolution of a Partnership Firm','Accounting for Share Capital','Accounting for Debentures','Financial Statements of a Company','Tools for Financial Analysis','Accounting Ratios','Cash Flow Statement']},
-{id:'bst',no:'.02',ac:'chem',name:'Business Studies',tasks:NP,groups:[['Principles and Functions of Management',0],['Business Finance and Marketing',8]],ch:['Nature and Significance of Management','Principles of Management','Business Environment','Planning','Organising','Staffing','Directing','Controlling','Financial Management','Financial Markets','Marketing Management','Consumer Protection']},
-{id:'eco',no:'.03',ac:'math',name:'Economics',tasks:NP,groups:[['Macroeconomics',0],['Indian Economic Development',5]],ch:['National Income and Related Aggregates','Money and Banking','Determination of Income and Employment','Government Budget and the Economy','Balance of Payments and Foreign Exchange','Indian Economy 1950–1990','Economic Reforms since 1991','Poverty','Human Capital Formation in India','Rural Development','Employment: Growth, Informalisation and Other Issues','Environment and Sustainable Development','Development Experience of India: Comparison with Neighbours']},
-{id:'his',no:'.01',ac:'phy',name:'History',tasks:NP,groups:[['Part I · Early India',0],['Part II · Medieval India',4],['Part III · Modern India',8]],ch:['Bricks, Beads and Bones: The Harappan Civilisation','Kings, Farmers and Towns','Kinship, Caste and Class','Thinkers, Beliefs and Buildings','Through the Eyes of Travellers','Bhakti–Sufi Traditions','An Imperial Capital: Vijayanagara','Peasants, Zamindars and the State','Colonialism and the Countryside','Rebels and the Raj: The 1857 Revolt','Mahatma Gandhi and the Nationalist Movement','Framing the Constitution']},
-{id:'pol',no:'.02',ac:'chem',name:'Political Science',tasks:NP,groups:[['Contemporary World Politics',0],['Politics in India Since Independence',7]],ch:['The End of Bipolarity','Contemporary Centres of Power','Contemporary South Asia','International Organisations','Security in the Contemporary World','Environment and Natural Resources','Globalisation','Challenges of Nation-Building','Era of One-Party Dominance','Politics of Planned Development','India’s External Relations','Challenges to and Restoration of the Congress System','The Crisis of Democratic Order','Regional Aspirations','Recent Developments in Indian Politics']},
-{id:'geo',no:'.03',ac:'math',name:'Geography',tasks:NP,groups:[['Fundamentals of Human Geography',0],['India: People and Economy',8]],ch:['Human Geography: Nature and Scope','The World Population: Distribution, Density and Growth','Human Development','Primary Activities','Secondary Activities','Tertiary and Quaternary Activities','Transport and Communication','International Trade','Population: Distribution, Density, Growth and Composition','Human Settlements','Land Resources and Agriculture','Water Resources','Mineral and Energy Resources','Planning and Sustainable Development in the Indian Context','Transport and Communication (India)','International Trade (India)','Geographical Perspective on Selected Issues and Problems']}];
-// ---- streams: chosen once after login / sign-up / guest, saved in prefs (localStorage + cloud) ----
-const STREAMS=[
- {id:'pcm',name:'PCM',desc:'Physics, Chemistry, Mathematics',ac:'phy',subs:['phy','chem','math','eng']},
- {id:'pcb',name:'PCB',desc:'Physics, Chemistry, Biology',ac:'chem',subs:['phy','chem','bio','eng']},
- {id:'com',name:'Commerce',desc:'Accountancy, Business Studies, Economics',ac:'math',subs:['acc','bst','eco','eng']},
- {id:'hum',name:'Humanities',desc:'History, Political Science, Geography',ac:'eng',subs:['his','pol','geo','eng']}];
-let stFrom=false;
-const stOf=()=>STREAMS.find(x=>x.id===(P&&P.stream));
-const hasStream=()=>!!stOf();
-const stName=()=>{const t=stOf();return t?t.name:''};
-const AS=()=>(stOf()||STREAMS[0]).subs.map(id=>SUBJ.find(x=>x.id===id));      // subjects of the current stream
-const inStream=id=>AS().some(x=>x.id===id);
-const totCh=()=>AS().reduce((a,x)=>a+x.ch.length,0);
-const sno=x=>'.0'+((AS().indexOf(x)+1)||(SUBJ.indexOf(x)+1));
-const SHORT={chem:'Chem',math:'Maths',room:'Room',acc:'Accounts',bst:'BST',eco:'Eco',pol:'Pol Sci',geo:'Geo',bio:'Bio'},TABF={room:'Study Room'};   // bottom-tab labels on narrow phones
+{id:'eng',no:'.04',name:'English',tasks:ENG,groups:[['Flamingo · Prose',0],['Flamingo · Poetry',8],['Vistas',13]],ch:['The Last Lesson','Lost Spring','Deep Water','The Rattrap','Indigo','Poets and Pancakes','The Interview','Going Places','My Mother at Sixty-Six','Keeping Quiet','A Thing of Beauty','A Roadside Stand','Aunt Jennifer’s Tigers','The Third Level','The Tiger King','Journey to the End of the Earth','The Enemy','On the Face of It','Memories of Childhood']}];
+const TOTAL_CH=SUBJ.reduce((a,x)=>a+x.ch.length,0);
+const SHORT={chem:'Chem',math:'Maths',room:'Room'},TABF={room:'Study Room'};   // bottom-tab labels on narrow phones
 const K=(s,i,t)=>s+'_'+i+'_'+t;
 // Board-exam marks per chapter (index = chapter order below). Progress % is weighted by these.
 // CBSE publishes marks per UNIT (Physics 70, Chemistry 70, Maths 80). Chapter numbers inside a unit follow published blueprints where they exist, otherwise an estimate — edit any number and everything recalculates.
 const MK={phy:[5,5,6,6,5,4,2,4,10,4,4,4,4,7],chem:[7,9,7,7,7,6,6,8,6,7],math:[4,4,5,5,8,8,8,5,6,6,8,5,8],
- eng:[3,3,3,3,3,1,1,2, 2,2,1,2,1, 1,3,1,3,3,2],   // English: Literature section only (40 of the 80 theory marks); Reading + Writing have no chapters
- // Biology 70: Reproduction 16 · Genetics and Evolution 20 · Human Welfare 12 · Biotechnology 12 · Ecology 10
- bio:[5,7,4, 8,8,4, 8,4, 6,6, 4,3,3],
- // Accountancy 80: Partnership 36 · Companies 24 · Analysis of Financial Statements 12 · Cash Flow 8
- acc:[8,4,6,8,6,4, 14,10, 3,3,6,8],
- // Business Studies 80: Ch 1-3 = 16 · Planning + Organising = 14 · Staffing + Directing + Controlling = 20 · Financial Mgmt + Markets = 15 · Marketing + Consumer Protection = 15
- bst:[6,6,4, 6,8, 7,7,6, 8,7, 10,5],
- // Economics 80: National Income 10 · Money 6 · Income and Employment 12 · Budget 6 · BoP 6 · Dev. Experience + Reforms 12 · Current Challenges 20 · Neighbours 8
- eco:[10,6,12,6,6, 6,6, 4,4,4,4,4, 8],
- // History 75 (+5 map work): Part I 25 · Part II 25 · Part III 25
- his:[9,6,5,5, 5,10,5,5, 5,9,7,4],
- // Political Science 80: Contemporary World Politics 40 · Politics in India Since Independence 40
- pol:[6,6,6,6,6,5,5, 5,5,2,5,5,5,5,8],
- // Geography 60 (+10 map work of 70): Book 1 = 3 · 8 · 19 · Book 2 = 5 · 3 · 10 · 7 · 5
- geo:[3,4,4,5,4,4,3,3, 5,3,4,2,2,2,4,3,5]};
+ eng:[3,3,3,3,3,1,1,2, 2,2,1,2,1, 1,3,1,3,3,2]};   // English: Literature section only (40 of the 80 theory marks); Reading + Writing have no chapters
 const PARTIAL=true; // true: every ticked Theory/Questions task earns its share of the chapter's marks; false: only fully completed chapters count
 const fmtM=x=>Math.round(x*10)/10;
 // "rev" (Revision) is tracked on its own: it carries no marks and never changes the bars, rings, chapter count or "Done" state.
 const isSc=t=>t[0]!=='rev';
-const TIER={eng:[3,2],geo:[5,3],pol:[7,5]};   // [High at >=, Medium at >=] marks; other subjects use [8,6]
+const TIER={eng:[3,2]};   // [High at >=, Medium at >=] marks; other subjects use [8,6]
 const tierOf=(sid,mk)=>{const t=TIER[sid]||[8,6];return mk>=t[0]?'h':mk>=t[1]?'m':'l'};
 const chDone=(s,i,p)=>s.tasks.every(k=>!isSc(k)||p[K(s.id,i,k[0])]);
 const SC=new WeakMap();
@@ -1013,7 +955,7 @@ function stats0(s,p){let done=0,cd=0,mk=0,mg=0,rev=0;const per={},perM={},sc=s.t
   if(all)cd++;mg+=PARTIAL?w*n/sc.length:(all?w:0)});
  const total=s.ch.length*sc.length,perP={};s.tasks.forEach(t=>perP[t[0]]=isSc(t)?Math.round(perM[t[0]]/mk*100):Math.round(per[t[0]]/s.ch.length*100));
  return{done,total,cd,n:s.ch.length,per,perP,mk,mg,rev,pct:Math.round(mg/mk*100)}}
-function overall(p){const a=AS().map(s=>stats(s,p));const done=a.reduce((x,y)=>x+y.done,0),total=a.reduce((x,y)=>x+y.total,0);
+function overall(p){const a=SUBJ.map(s=>stats(s,p));const done=a.reduce((x,y)=>x+y.done,0),total=a.reduce((x,y)=>x+y.total,0);
  const cd=a.reduce((x,y)=>x+y.cd,0),mk=a.reduce((x,y)=>x+y.mk,0),mg=a.reduce((x,y)=>x+y.mg,0);return{done,total,pct:Math.round(mg/mk*100),cd,mk,mg}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hash=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('c12:'+x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -1057,16 +999,16 @@ function touch(){if(!sess)return;setLS(lsk('c12ts'),String(Date.now()));setDirty
 function persist(){setLS(lsk('c12'),JSON.stringify(state));touch()}
 
 // ---- sync payload helpers ----
-const buildPayload=()=>({v:1,ts:localTs()||Date.now(),progress:state.progress,focus:X.focus,log:X.log,only:X.only,prefs:{h24:!!P.h24,quotes:!!P.quotes,theme:P.theme||undefined,stream:P.stream||undefined}});
+const buildPayload=()=>({v:1,ts:localTs()||Date.now(),progress:state.progress,focus:X.focus,log:X.log,only:X.only,prefs:{h24:!!P.h24,quotes:!!P.quotes,theme:P.theme||undefined}});
 function applyPayload(p){
  state={progress:{...(p.progress||{})}};
  X={focus:(Array.isArray(p.focus)?p.focus:[]).filter((c,n,a)=>chOf(c)&&a.indexOf(c)===n),log:p.log&&typeof p.log==='object'?p.log:{},only:!!p.only};
- {const _s=P&&P.stream;P={h24:false,quotes:true,...(p.prefs||{})};if(!P.stream&&_s)P.stream=_s}
+ P={h24:false,quotes:true,...(p.prefs||{})};
  setLS(lsk('c12'),JSON.stringify(state));setLS(lsk('c12x'),JSON.stringify(X));setLS(lsk('c12prefs'),JSON.stringify(P));setLS(lsk('c12ts'),String(p.ts||Date.now()))}
 // union: anything ticked / pinned / logged on either side is kept (a merge can never remove a tick)
 function mergePayload(a,b){const log={};
  for(const src of [a.log||{},b.log||{}])for(const d in src)log[d]=[...new Set([...(log[d]||[]),...src[d]])];
- return{v:1,ts:Date.now(),progress:{...(a.progress||{}),...(b.progress||{})},focus:[...new Set([...(a.focus||[]),...(b.focus||[])])],log,only:!!(b.only??a.only),prefs:(()=>{const q={...(b.prefs||a.prefs||{})},t=q.stream||(a.prefs||{}).stream||(b.prefs||{}).stream;if(t)q.stream=t;return q})()}}
+ return{v:1,ts:Date.now(),progress:{...(a.progress||{}),...(b.progress||{})},focus:[...new Set([...(a.focus||[]),...(b.focus||[])])],log,only:!!(b.only??a.only),prefs:b.prefs||a.prefs||{}}}
 function guestPayload(){const x=jget('c12x')||{};
  return{v:1,ts:Date.now(),progress:firstProgress(jget('c12'))||{},focus:Array.isArray(x.focus)?x.focus:[],log:x.log&&typeof x.log==='object'?x.log:{},only:!!x.only,prefs:jget('c12prefs')||{}}}
 const hasData=g=>Object.keys(g.progress).length>0||g.focus.length>0||Object.keys(g.log).length>0;
@@ -1137,14 +1079,11 @@ async function syncCycle(){
   syncErr=!ok;if(ok){lastErr=null;lastSync=Date.now()}
  }catch(e){if(e.fatal){inflight=false;forceLogout('Your session expired. Please log in again.');return}lastErr=e;syncErr=true}
  inflight=false;updateSyncUI();
- if(changed&&screen==='stream'&&!stFrom&&hasStream())showTracker();
- else if(changed&&screen==='tracker'){drawDock();const y=scrollY;render();jump(y)}
+ if(changed&&screen==='tracker'){drawDock();const y=scrollY;render();jump(y)}
  if(isDirty()&&!syncErr)schedulePush()}
 
 // ---- entering / leaving the tracker ----
-function showTracker(){sess?pollOn():pollOff();acctOpen=false;
- if(!hasStream()){screen='stream';stFrom=false;jump(0);drawDock();render();return}   // stream gate: shown once until a stream is picked
- screen='tracker';view='home';fresh=true;jump(0);drawDock();render()}
+function showTracker(){sess?pollOn():pollOff();screen='tracker';view='home';fresh=true;acctOpen=false;jump(0);drawDock();render()}
 function enterGuest(){setLS('c12entry','guest');sess=null;NS='';loadLocalAll();showTracker()}
 async function enterAccount(){
  NS='_'+sess.uid;loadLocalAll();
@@ -1193,8 +1132,8 @@ function authView(){
  <section class="a-brief">
   <p class="label a-kick"><span class="a-dot"></span>Class 12 · CBSE</p>
   <h1 class="a-title">Study<br>Tracker</h1>
-  <p class="a-lead">Track your Class 12 CBSE prep — PCM, PCB, Commerce or Humanities — chapter by chapter: theory, questions and revision, with progress that follows board-exam marks.</p>
-  <div class="a-subs"><span class="a-sub a-phy">PCM</span><span class="a-sub a-chem">PCB</span><span class="a-sub a-math">Commerce</span><span class="a-sub a-eng">Humanities</span></div>
+  <p class="a-lead">Track your Physics, Chemistry, Maths and English prep chapter by chapter — theory, questions and revision — with progress that follows board-exam marks.</p>
+  <div class="a-subs"><span class="a-sub a-phy">Physics</span><span class="a-sub a-chem">Chemistry</span><span class="a-sub a-math">Maths</span><span class="a-sub a-eng">English</span></div>
   <div class="a-feats">${[['phy','Progress that matches the exam','Big chapters move the bar more, just like the paper.'],['chem','Focus and streaks','Pick what to study today and keep a daily streak going.'],['math','Your data, anywhere','Make an account to continue on a new laptop, phone or browser.']].map(f=>`<div class="a-feat a-${f[0]}"><i></i><div><b>${f[1]}</b><span>${f[2]}</span></div></div>`).join('')}</div>
  </section>
  <section class="card a-card">
@@ -1263,7 +1202,7 @@ let view='home',fresh=true,justK=null,justOffK=null,justFull=null,justS=null;
 const app=document.getElementById('app');
 function render(){document.body.classList.toggle('onauth',screen!=='tracker');
  try{applyTheme(curTheme());const dv=screen==='tracker'?view:'';if(document.documentElement.getAttribute('data-view')!==dv)document.documentElement.setAttribute('data-view',dv);if(thmOpen&&dv!=='home'){thmOpen=false;drawDock()}}catch(e){}
- if(screen==='tracker')tracker();else{renderSig='';clockEls=null;screen==='auth'?authView():screen==='stream'?streamView():loadView()}
+ if(screen==='tracker')tracker();else{renderSig='';clockEls=null;screen==='auth'?authView():loadView()}
  rmBar();fcBar();ambSync()}
 // ---- fast re-render: patch the live DOM instead of rebuilding it (cards, layers and animations stay alive) ----
 const tpl=document.createElement('template');
@@ -1321,30 +1260,29 @@ function burst(li,btn){if(matchMedia('(prefers-reduced-motion:reduce)').matches)
  li.appendChild(w);setTimeout(()=>w.remove(),1300)}
 function chLi(s,i,pr,home){
  const cid=s.id+'_'+i,ks=s.tasks.map(k=>K(s.id,i,k[0])),full=s.tasks.every((k,ti)=>!isSc(k)||pr[ks[ti]]),some=ks.some(k=>pr[k]),mk=MK[s.id][i],tr=tierOf(s.id,mk),pin=X.focus.includes(cid);
- return `<li data-key="${cid}" class="card a-${s.ac||s.id} ${full?'full':some?'part':''} ${justFull===cid?'celebrate':''}"><div class="ch"><span class="cno">${String(i+1).padStart(2,'0')}</span><span class="cn">${s.ch[i]}</span>${home?`<span class="stag">${s.name}</span>`:''}<span class="wt ${tr}" title="${mk} board marks">${tr==='h'?'High · ':tr==='m'?'Medium · ':''}${mk} mark${mk===1?'':'s'}</span></div><div class="tasks">${s.tasks.map((k,ti)=>{const key=ks[ti],on=!!pr[key];return `<button class="chk ${on?'on':''} ${on&&justK===key?'just':''} ${!on&&justOffK===key?'offp':''}" data-k="${key}" aria-pressed="${on}"><i><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i>${k[1]}</button>`}).join('')}</div></li>`}
+ return `<li data-key="${cid}" class="card a-${s.id} ${full?'full':some?'part':''} ${justFull===cid?'celebrate':''}"><div class="ch"><span class="cno">${String(i+1).padStart(2,'0')}</span><span class="cn">${s.ch[i]}</span>${home?`<span class="stag">${s.name}</span>`:''}<span class="wt ${tr}" title="${mk} board marks">${tr==='h'?'High · ':tr==='m'?'Medium · ':''}${mk} mark${mk===1?'':'s'}</span></div><div class="tasks">${s.tasks.map((k,ti)=>{const key=ks[ti],on=!!pr[key];return `<button class="chk ${on?'on':''} ${on&&justK===key?'just':''} ${!on&&justOffK===key?'offp':''}" data-k="${key}" aria-pressed="${on}"><i><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0c0d11" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg></i>${k[1]}</button>`}).join('')}</div></li>`}
 function tracker(){
- if(view!=='home'&&view!=='room'&&view!=='focus'&&!inStream(view))view='home';
  const pr=state.progress,f=fresh;fresh=false;
- const tabs=[['home','Home'],...AS().map(s=>[s.id,s.name]),['room','Live Study Room'],['focus','Focus']];
+ const tabs=[['home','Home'],...SUBJ.map(s=>[s.id,s.name]),['room','Live Study Room'],['focus','Focus']];
  const nm=dispName();
  const menu=acctOpen?`<div class="amenu card" role="menu">${sess?`<div class="am-id"><b>${esc(nm)}</b><span>${esc(sess.email)}</span></div><p class="am-st ${syncState()}" data-syncstat>${syncLabel()}</p><button class="am-b" data-sync role="menuitem">Sync now</button><button class="am-b dn" data-logout role="menuitem">Log out</button>`:`<div class="am-id"><b>Guest</b><span>Progress is saved in this browser only</span></div><button class="am-b p" data-login role="menuitem">Log in / Sign up</button>`}</div>`:'';
  const gbar=sess?'':`<div class="gbar" role="note">${WARN}<span>Guest mode: your progress is saved in this browser only.</span><button data-login>Sign up to keep it safe</button></div>`;
- const acc=id=>id==='home'?'':'a-'+((SUBJ.find(x=>x.id===id)||{}).ac||id);
+ const acc=id=>id==='home'?'':'a-'+id;
  let body='';
  if(view==='home'){const o=overall(pr),sk=streak(),live=(X.log[ds(new Date())]||[]).length>0,dl=daysLeft();
   const pf=pickFresh;pickFresh=false;
-  const fi=X.focus.map(chOf).filter(Boolean).filter(q=>inStream(q[0].id)).sort((p,q)=>AS().indexOf(p[0])-AS().indexOf(q[0])||p[1]-q[1]);
+  const fi=X.focus.map(chOf).filter(Boolean).sort((p,q)=>SUBJ.indexOf(p[0])-SUBJ.indexOf(q[0])||p[1]-q[1]);
   const fmt=new Date(TARGET_DATE+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   body=`<div class="focus"><div class="bigclk" data-clock="big" data-keep></div><p class="quote" id="quote" data-keep></p></div>
-  <section class="hero card"><p class="label">Overall syllabus <span class="wnote">· weighted by board marks · ${stName()}</span></p><div class="hero-grid">${ring(o.pct,184,12,'ov','xl ov',`<div class="rnum">${o.pct}<small>%</small></div>`)}
+  <section class="hero card"><p class="label">Overall syllabus <span class="wnote">· weighted by board marks</span></p><div class="hero-grid">${ring(o.pct,184,12,'ov','xl ov',`<div class="rnum">${o.pct}<small>%</small></div>`)}
   <div class="kpis">
-   <div class="kpi"><b>${o.cd}<small>/ ${totCh()}</small></b><em>Chapters completed</em></div>
+   <div class="kpi"><b>${o.cd}<small>/ ${TOTAL_CH}</small></b><em>Chapters completed</em></div>
    <div class="kpi"><b>${fmtM(o.mg)}<small>/ ${o.mk}</small></b><em>Board marks covered</em></div>
    <div class="kpi ${live?'live':''}"><b>${FLAME}${sk}<small>${sk===1?'day':'days'}</small></b><em>${sk&&!live?'Tick a task to keep it':'Day streak'}</em></div>
    <div class="kpi"><b>${dl===null?'–':dl}<small>${dl===1?'day':'days'}</small></b><em>${dl===null?'Set a target date':dl>0?'Left · '+fmt:'Target reached'}</em></div>
   </div></div></section>
   <div class="sechead"><p class="label">Subjects</p></div>
-  <div class="cards">${AS().map(s=>{const t=stats(s,pr);return `<button data-key="${s.id}" class="card sub a-${s.ac||s.id}" data-go="${s.id}"><div class="sub-top"><span class="label">${sno(s)}</span><span class="arr" aria-hidden="true">→</span></div><h2>${s.name}</h2><div class="sub-main"><div class="meta"><b>${t.cd}</b> / ${t.n} chapters<br><b>${fmtM(t.mg)}</b> / ${t.mk} marks</div>${ring(t.pct,88,8,'h-'+s.id,'',`<div class="rnum">${t.pct}<small>%</small></div>`)}</div></button>`}).join('')}</div>
+  <div class="cards">${SUBJ.map(s=>{const t=stats(s,pr);return `<button data-key="${s.id}" class="card sub a-${s.id}" data-go="${s.id}"><div class="sub-top"><span class="label">${s.no}</span><span class="arr" aria-hidden="true">→</span></div><h2>${s.name}</h2><div class="sub-main"><div class="meta"><b>${t.cd}</b> / ${t.n} chapters<br><b>${fmtM(t.mg)}</b> / ${t.mk} marks</div>${ring(t.pct,88,8,'h-'+s.id,'',`<div class="rnum">${t.pct}<small>%</small></div>`)}</div></button>`}).join('')}</div>
   <p class="label syncl ${syncState()}" data-syncl>${syncLabel()}</p>`}
  else if(view==='room'){body=roomView()}
  else if(view==='focus'){body=focusView()}
@@ -1353,7 +1291,7 @@ function tracker(){
    const dn=idx.filter(i=>chDone(s,i,pr)).length,cel=!!justFull&&idx.some(i=>justFull===s.id+'_'+i);
    return `<section class="grp ${dn===idx.length?'gdone':''} ${cel?'gcel':''}" data-key="g${gi}"><p class="label grph"><span>${g[0]}</span><em>${dn} / ${idx.length}</em></p><ul>${idx.map(i=>chLi(s,i,pr,false)).join('')}</ul></section>`}).join('')
    :`<ul>${s.ch.map((c,i)=>chLi(s,i,pr,false)).join('')}</ul>`;
-  body=`<section class="shead card"><span class="chip-no">${sno(s)}</span><h1 class="nm">${s.name}</h1>
+  body=`<section class="shead card"><span class="chip-no">${s.no}</span><h1 class="nm">${s.name}</h1>
   <div class="shead-stats"><h1 class="big">${t.pct}<span class="pc">%</span></h1><div class="hstats"><div class="hs"><b>${t.cd}<small>/ ${t.n}</small></b><em>Chapters</em></div></div></div>${bar(t.pct,'lg','hd-'+s.id)}<p class="wnote wn2">Progress is weighted by CBSE board-exam marks, so bigger chapters move the bar more.${hasRev?' Revision is tracked separately and doesn’t count toward it.':''}</p></section>
   <details class="card dt"><summary class="label">View subject progress</summary><div class="dbody">${s.tasks.map(k=>{const q=t.perP[k[0]];return `<div class="drow"><div class="dhead"><span>${k[1]}</span><span>${q}% · ${t.per[k[0]]}/${t.n}</span></div>${bar(q,'','dt-'+s.id+'-'+k[0])}</div>`}).join('')}</div></details>
   <div class="toolbar"><span class="tcount"><b>${left}</b> of ${s.ch.length} chapters left</span><button class="tog" role="switch" aria-checked="${X.only}" data-only><span class="sw"></span>Show incomplete only</button></div>
@@ -1386,7 +1324,7 @@ app.addEventListener('click',e=>{
   saveX();render();justS=null}
  else if('pktoggle' in d){pickOpen=!pickOpen;pickFresh=pickOpen;render()}
  else if('pick' in d){const c=d.pick,ix=X.focus.indexOf(c);if(ix>=0)X.focus.splice(ix,1);else X.focus.push(c);saveX();render()}
- else if('pkclear' in d){X.focus=X.focus.filter(c=>!inStream(String(c).split('_')[0]));saveX();render()}
+ else if('pkclear' in d){X.focus=[];saveX();render()}
  else if('only' in d){X.only=!X.only;saveX();t.setAttribute('aria-checked',X.only);const u=app.querySelector('.page .chl');if(u)u.classList.toggle('only',X.only)}
  else if('acct' in d){acctOpen=!acctOpen;render()}
  else if('login' in d){acctOpen=false;authBack=true;authTab='login';authErr=authInfo='';screen='auth';drawDock();jump(0);render()}
@@ -1395,18 +1333,6 @@ app.addEventListener('click',e=>{
  else if('r' in d)rmAction(d.r);
  else if('fc' in d)fcAction(d.fc);
 });
-
-// ---- stream screen (shown after login / sign-up / guest until a stream is chosen; reopened from Settings > Change stream) ----
-function streamView(){const cur=P.stream;
- app.innerHTML=`<main class="stm">
-  <div class="stm-top"><p class="label a-kick"><span class="a-dot"></span>Class 12 · CBSE</p>${stFrom&&hasStream()?'<button class="a-back" data-stback>← Back to tracker</button>':''}</div>
-  <div><h1 class="stm-t">Choose your stream</h1><p class="stm-p">${stFrom?'Switch any time — your progress in every subject stays saved.':'Pick the stream you’re studying. You’ll only see its subjects, and you can change it later from Settings.'}</p></div>
-  <div class="stm-g">${STREAMS.map((t,i)=>`<button class="card stm-c a-${t.ac} ${cur===t.id?'on':''}" data-stream="${t.id}" aria-pressed="${cur===t.id}"><span class="label">0${i+1}</span><span class="stm-n">${t.name}</span><span class="stm-s">${t.desc}</span><span class="stm-k">${cur===t.id?'Current stream':'Select →'}</span></button>`).join('')}</div>
-  <p class="stm-note">English is included in every stream.</p></main>`}
-function pickStream(k){if(!STREAMS.some(t=>t.id===k))return;const ch=P.stream!==k;P.stream=k;if(ch)savePrefs();stFrom=false;pickOpen=false;showTracker()}
-app.addEventListener('click',e=>{if(screen!=='stream')return;
- const b=e.target.closest('[data-stream]');if(b){pickStream(b.dataset.stream);return}
- if(e.target.closest('[data-stback]')){stFrom=false;screen='tracker';drawDock();render()}});
 
 // ---- extras: preferences, flip clock, quotes ----
 let P={h24:false,quotes:true};
@@ -1471,15 +1397,13 @@ function drawDock(){
  const pf=panelFresh;panelFresh=false;
  const tf=thmFresh;const _tsh=thmOpen?themeSheet():'';thmFresh=false;
  dock.innerHTML=_tsh+(panelOpen?`<div class="card panel ${pf?'enter':''}"><p class="label">Clock</p><div class="chips">${chips([['12','12h'],['24','24h']],P.h24?'24':'12','h')}</div>
- <p class="label">Quotes</p><div class="chips"><button class="chip ${P.quotes?'on':''}" data-q="1">${P.quotes?'On':'Off'}</button></div>
- <p class="label">Stream</p><div class="chips"><button class="chip" data-stream-change="1">${stName()||'Choose'} · Change stream</button></div></div>`:'')
+ <p class="label">Quotes</p><div class="chips"><button class="chip ${P.quotes?'on':''}" data-q="1">${P.quotes?'On':'Off'}</button></div></div>`:'')
  +`<button class="fab thm-fab" data-thm="1" aria-label="Theme options" title="Theme options" aria-expanded="${thmOpen}">${thmOpen?'<span style="font-size:18px">×</span>':THM_ICON}</button><button class="fab" data-fab="1" aria-label="Display settings" aria-expanded="${panelOpen}">${panelOpen?'×':'✦'}</button>`}
 dock.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.themePick){setTheme(d.themePick)}
  else if(d.thm){thmOpen=!thmOpen;thmFresh=thmOpen;if(thmOpen)panelOpen=false}
  else if(d.fab){panelOpen=!panelOpen;panelFresh=panelOpen;if(panelOpen)thmOpen=false}
  else if('h' in d){P.h24=d.h==='24';savePrefs();document.querySelectorAll('[data-clock="big"]').forEach(x=>x.innerHTML='');tickClock()}
- else if('streamChange' in d){panelOpen=false;stFrom=true;acctOpen=false;screen='stream';jump(0);render()}
  else if(d.q){P.quotes=!P.quotes;savePrefs();showQuote()}
  drawDock()};
 document.addEventListener('click',e=>{if(thmOpen&&!e.target.closest('.thm-sheet,.thm-fab')){thmOpen=false;drawDock()}});
